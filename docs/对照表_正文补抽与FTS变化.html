@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对照表：正文补抽与 FTS 变化</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#12141a; --panel-2:#171a22; --border:#272b36;
+  --text:#e7e9f0; --muted:#9ca3b4; --faint:#6b7280;
+  --accent:#8b95ff; --accent-2:#55d6c2; --accent-3:#f2b866;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+  background:rgba(11,12,16,.85);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.brand{font-weight:650;letter-spacing:.2px;font-size:14px}
+.tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 28px 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px}
+nav.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 14px;font-size:13px}
+nav.toc .toc-title{font-size:12px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:0 0 10px 8px}
+nav.toc ul{list-style:none;margin:0;padding-left:0}
+nav.toc ul ul{padding-left:12px;border-left:1px solid var(--border);margin:4px 0 8px 6px}
+nav.toc li{margin:3px 0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 8px;border-radius:7px;line-height:1.45}
+nav.toc a:hover{color:var(--text);background:var(--panel-2)}
+article{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:38px 44px;box-shadow:var(--shadow);min-width:0}
+h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px;
+   background:linear-gradient(92deg,#ffffff 10%,var(--accent) 62%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);letter-spacing:.2px}
+h2:first-of-type{margin-top:26px}
+h3{font-size:17px;margin:30px 0 12px;color:var(--accent-2)}
+h4{font-size:14px;margin:20px 0 8px;color:var(--accent-3)}
+p{margin:10px 0}
+strong{color:#fff;font-weight:650}
+em{color:var(--accent-3);font-style:normal}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--panel-2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:3px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel-2);color:#fff;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+td strong{color:var(--text)}
+code{background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;color:var(--accent-2)}
+pre{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55}
+pre code{background:none;border:0;padding:0;color:#d7dbe8;font-size:12.5px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+a{color:var(--accent);word-break:break-all}
+footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);font-size:12px}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:24px 16px 60px}
+  nav.toc{position:static;max-height:none}
+  article{padding:26px 20px}
+  h1{font-size:25px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,nav.toc{display:none}
+  .wrap{display:block;padding:0}
+  article{border:0;box-shadow:none;padding:0}
+  h1,h2,h3,h4,strong{color:#111}
+  h1{background:none;-webkit-text-fill-color:#111;color:#111}
+  table,pre{display:table;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <span class="dot"></span><span class="brand">校史经纬 · 详细设计</span>
+  <span class="tag">Jingwei · v1.45</span>
+</div></div>
+<div class="wrap">
+  <nav class="toc"><p class="toc-title">目录</p><div class="toc">
+<ul>
+<li><a href="#fts">正文补抽与 FTS 变化对照表</a><ul>
+<li><a href="#_1">一、总量对照</a></li>
+<li><a href="#_2">二、逐主题对照</a></li>
+<li><a href="#fts_1">三、FTS 检索命中变化（关键词抽样）</a></li>
+<li><a href="#_3">四、补抽记录抽样明细</a></li>
+<li><a href="#_4">五、口径说明</a></li>
+<li><a href="#_5">六、复核材料</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+  <article><h1 id="fts">正文补抽与 FTS 变化对照表</h1>
+<blockquote>
+<p><strong>日期</strong>：2026-12-03　｜　<strong>数据来源</strong>：修复前状态取各库 <code>.bak_bodyfix</code> 备份，修复后状态取当前库
+<strong>范围</strong>：校园信息、校企合作、培训鉴定三个主题库（本轮补抽共 663 条）</p>
+</blockquote>
+<h2 id="_1">一、总量对照</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th style="text-align: right;">修复前</th>
+<th style="text-align: right;">修复后</th>
+<th style="text-align: right;">变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>涉及记录</td>
+<td style="text-align: right;">5,535</td>
+<td style="text-align: right;">5,535</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>补抽记录</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">663</td>
+<td style="text-align: right;">+663</td>
+</tr>
+<tr>
+<td>正文总字数</td>
+<td style="text-align: right;">2,963,042</td>
+<td style="text-align: right;">3,286,072</td>
+<td style="text-align: right;"><strong>+323,030</strong></td>
+</tr>
+<tr>
+<td>正文为空（content_text）</td>
+<td style="text-align: right;">665</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">−663</td>
+</tr>
+<tr>
+<td>详情正文为空（content_html）</td>
+<td style="text-align: right;">665</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">−663</td>
+</tr>
+<tr>
+<td>FTS 索引空正文行</td>
+<td style="text-align: right;">665</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">−663</td>
+</tr>
+<tr>
+<td>FTS 索引项（trigram 段）</td>
+<td style="text-align: right;">5,624</td>
+<td style="text-align: right;">6,291</td>
+<td style="text-align: right;">+667</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_2">二、逐主题对照</h2>
+<table>
+<thead>
+<tr>
+<th>主题</th>
+<th style="text-align: right;">记录数</th>
+<th style="text-align: right;">补抽条数</th>
+<th>正文总字数（前 → 后）</th>
+<th style="text-align: right;">增量</th>
+<th>正文为空（前 → 后）</th>
+<th>FTS 索引项（前 → 后）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>校园信息</td>
+<td style="text-align: right;">4,129</td>
+<td style="text-align: right;">659</td>
+<td>2,332,067 → 2,653,112</td>
+<td style="text-align: right;">+321,045</td>
+<td>661 → 2</td>
+<td>4,605 → 5,265</td>
+</tr>
+<tr>
+<td>校企合作</td>
+<td style="text-align: right;">150</td>
+<td style="text-align: right;">3</td>
+<td>83,537 → 85,324</td>
+<td style="text-align: right;">+1,787</td>
+<td>3 → 0</td>
+<td>220 → 221</td>
+</tr>
+<tr>
+<td>培训鉴定</td>
+<td style="text-align: right;">1,256</td>
+<td style="text-align: right;">1</td>
+<td>547,438 → 547,636</td>
+<td style="text-align: right;">+198</td>
+<td>1 → 0</td>
+<td>799 → 805</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td style="text-align: right;"><strong>5,535</strong></td>
+<td style="text-align: right;"><strong>663</strong></td>
+<td><strong>2,963,042 → 3,286,072</strong></td>
+<td style="text-align: right;"><strong>+323,030</strong></td>
+<td><strong>665 → 2</strong></td>
+<td><strong>5,624 → 6,291</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="fts_1">三、FTS 检索命中变化（关键词抽样）</h2>
+<p>同一关键词在「修复前备份库」与「当前库」中的命中条数：</p>
+<table>
+<thead>
+<tr>
+<th>关键词</th>
+<th>主题</th>
+<th style="text-align: right;">修复前</th>
+<th style="text-align: right;">修复后</th>
+<th style="text-align: right;">增量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学生管理中心</td>
+<td>校园信息</td>
+<td style="text-align: right;">276</td>
+<td style="text-align: right;">334</td>
+<td style="text-align: right;">+58</td>
+<td>正文机构名称此前未被索引</td>
+</tr>
+<tr>
+<td>社团联合会</td>
+<td>校园信息</td>
+<td style="text-align: right;">67</td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">+17</td>
+<td>社团活动类记录</td>
+</tr>
+<tr>
+<td>多媒体二室</td>
+<td>校园信息</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">+13</td>
+<td>场地申请类短通知</td>
+</tr>
+<tr>
+<td>运动会</td>
+<td>校园信息</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">+5</td>
+<td>运动会组织方案</td>
+</tr>
+<tr>
+<td>张小娃</td>
+<td>校园信息 / 校企合作</td>
+<td style="text-align: right;">55 / 39</td>
+<td style="text-align: right;">67 / 41</td>
+<td style="text-align: right;">+12 / +2</td>
+<td>人物名，跨主题</td>
+</tr>
+<tr>
+<td>政治思想素质</td>
+<td>校园信息</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">+1</td>
+<td>学生干部培训记录</td>
+</tr>
+<tr>
+<td>张国武</td>
+<td>校企合作</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">+1</td>
+<td>仅出现在正文（签约仪式）</td>
+</tr>
+<tr>
+<td>领导力</td>
+<td>校园信息</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">+1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>陆续上传</td>
+<td>培训鉴定</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">+1</td>
+<td>成绩发布通知</td>
+</tr>
+<tr>
+<td>3DMAX</td>
+<td>培训鉴定</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">+1</td>
+<td>课程名称</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>FTS 采用 trigram 分词，2 字词（如「杰赛」）不产生索引命中；标题中已含的词（如「孵化器」）命中数不变，属正常。</p>
+</blockquote>
+<h2 id="_3">四、补抽记录抽样明细</h2>
+<table>
+<thead>
+<tr>
+<th>主题</th>
+<th>ID</th>
+<th style="text-align: right;">标题</th>
+<th>发布时间</th>
+<th style="text-align: right;">正文字符</th>
+<th>正文开头</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>校园信息</td>
+<td>3518</td>
+<td style="text-align: right;">关于开展“十三五”教育科研课题申报工作的通知</td>
+<td>2019-04-25T00:00:00+08:00</td>
+<td style="text-align: right;">9,546</td>
+<td>“十三五”是全面建成小康社会的关键时期，是迈向教育现代化的重要阶段，为了认真贯彻落实习总书记的重要讲话精神，充分发挥广东教育学会教育学术研究…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>3564</td>
+<td style="text-align: right;">2019年上半年各社团活动计划表</td>
+<td>2019-04-12T00:00:00+08:00</td>
+<td style="text-align: right;">8,504</td>
+<td>2019年上半年社团计划表  序号 协会名称  负责人 总人数 本学期内部调整事项 活动  指导老师 会长 班别 联系方式 副会长 班别 联…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>4013</td>
+<td style="text-align: right;">2016～2017学年电子商务系评优公示</td>
+<td>2017-10-23T00:00:00+08:00</td>
+<td style="text-align: right;">5,335</td>
+<td>2016～2017学年电子商务系评优公示  经过各班民主评议和系部审核，评选出电子商务系2016～2017学年先进班集体和优秀个人。现作出公…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>3493</td>
+<td style="text-align: right;">15至17级总补考安排表</td>
+<td>2019-05-05T00:00:00+08:00</td>
+<td style="text-align: right;">3,964</td>
+<td>15至17级总补考安排表  （第12周）5月15日--16日（周三、周四）  序号  第一场  第二场  第三场  时间/考场  5月15日…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>3851</td>
+<td style="text-align: right;">第三十一届运动会组织方案</td>
+<td>2017-11-30T00:00:00+08:00</td>
+<td style="text-align: right;">3,843</td>
+<td>广东省电子商务技师学院  第三十一届运动会组织方案  一、组织机构及分工  （一）领导小组  主 任：潘朝阳  副主任：朱冰、彭仲文、施志君…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>3811</td>
+<td style="text-align: right;">关于组织参加第十一届广东省科普作品创作大赛的通知</td>
+<td>2017-12-07T00:00:00+08:00</td>
+<td style="text-align: right;">3,744</td>
+<td>全校师生：  为贯彻落实《全民科学素质行动计划纲要》《全民科学素质行动计划纲要实施方案（2016—2020年）》及《广东省全民科学素质行动计…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>4009</td>
+<td style="text-align: right;">2016—2017学年计算机系部评先汇总表</td>
+<td>2017-10-24T00:00:00+08:00</td>
+<td style="text-align: right;">3,103</td>
+<td>2016—2017学年计算机系部评先汇总表  经过各班民主评议和系部审核，评选出计算机系2016～2017学年先进班集体和优秀个人。现作出公…</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>3630</td>
+<td style="text-align: right;">2019年上学期学校公开课活动表（更新）</td>
+<td>2019-03-22T00:00:00+08:00</td>
+<td style="text-align: right;">2,872</td>
+<td>2019年上学期学校公开课活动表(更新）  序号  系部  教师 姓名  班级  科目  周别  时间  地点  1  机电  罗曦  机电…</td>
+</tr>
+<tr>
+<td>校企合作</td>
+<td>125</td>
+<td style="text-align: right;">机械电子系走访广州杰赛科技股份有限公司并看望实习生</td>
+<td>2019-01-03T00:00:00+08:00</td>
+<td style="text-align: right;">772</td>
+<td>机械电子系走访广州杰赛科技股份有限公司并看望实习生  2018年12月20日下午，机械电子系主任张小娃、副主任冯智和负责校企合作的蔡铭迪老师…</td>
+</tr>
+<tr>
+<td>校企合作</td>
+<td>127</td>
+<td style="text-align: right;">玉树工业园科技企业孵化器与我校签订校企合作协议</td>
+<td>2017-10-26T00:00:00+08:00</td>
+<td style="text-align: right;">547</td>
+<td>10月17日下午，机械电子系主任张小娃、副主任冯智到玉树工业园科技企业孵化器参加校企合作签约仪式暨创业就业对接会。  仪式由玉树工业园工作人…</td>
+</tr>
+<tr>
+<td>校企合作</td>
+<td>126</td>
+<td style="text-align: right;">计算机系校企合作“协同教育”企业项目实践结训典礼顺利举行</td>
+<td>2018-06-05T00:00:00+08:00</td>
+<td style="text-align: right;">468</td>
+<td>2018年6月1日上午，广东省电子商务技师学院与广州漫游计算机科技有限公司校企合作“协同教育”企业项目实践结训典礼在广州软件园A栋二楼会议厅…</td>
+</tr>
+<tr>
+<td>培训鉴定</td>
+<td>113</td>
+<td style="text-align: right;">﻿2018年下半年高新技术考试成绩</td>
+<td>2019-01-15T00:00:00+08:00</td>
+<td style="text-align: right;">198</td>
+<td>2018年下半年高新技术考试成绩，已上传到学校云盘，目前已有会计用友、3DMAX、PS、网页制作，其他成绩待公布后陆续上传。  具体下载地址…</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_4">五、口径说明</h2>
+<ol>
+<li><strong>正文字数</strong>取 <code>LENGTH(content_text)</code>（不含 HTML 标签）；修复前为备份库数值。</li>
+<li><strong>FTS 索引项</strong>取 <code>announcements_fts_idx</code> 行数，反映 trigram 索引规模；索引行数（5,535）不变，只是空正文行被填充。</li>
+<li><strong>34 条纯图片正文</strong>（原页面正文为图片）写入可核验的说明文字「[正文为图片，共 N 张，原始页面：…]」，字数按说明文字计，不代表图片内容。</li>
+<li><strong>残留 2 条</strong>仍无正文：校园信息 3371《计算机广告设计专业毕业设计展》、3481《招聘监考老师（5月18日省统考）》，页面无文字正文可抽，详情仍空白，已在体检报告中标为 C 类。</li>
+<li><strong>重抽修正</strong>：第一轮抽取误把整页外壳 <code>class="message-box"</code> 当正文容器，591 条校园信息与 3 条校企合作、1 条培训鉴定混入导航文字；已改为「class 属性按空格分词精确匹配」并全量重抽，外壳污染清零后再次同步（changed 591/3/1）。</li>
+</ol>
+<h2 id="_5">六、复核材料</h2>
+<ul>
+<li>原始 HTML 包：<code>system/docs/附件/补抽原始HTML_663条_20261203.zip</code>（663 个页面 + <code>索引.csv</code> + <code>README.txt</code>）</li>
+<li>索引字段：序号、主题、记录ID、标题、发布时间、正文字符数、包内文件路径、原始页面 URL</li>
+<li>修复前备份：<code>&lt;ARCHIVE_ROOT&gt;/校史档案/&lt;主题&gt;/db/*.sqlite3.bak_bodyfix</code></li>
+</ul></article>
+</div>
+<footer>本次为配置与数据变更，不涉及归档原始库；路径均以 &lt;ARCHIVE_ROOT&gt; 或相对锚点表示。</footer>
+</body>
+</html>

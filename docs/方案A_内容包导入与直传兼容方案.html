@@ -1,0 +1,558 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校史经纬 · 方案A 内容包导入与直传兼容方案</title><style>
+:root{--bg:#0b0c10;--panel:#12141a;--border:#272b36;--text:#e7e9f0;--accent:#8b95ff;--code:#171a22}
+*{box-sizing:border-box}body{margin:0;padding:48px 24px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.75}
+main{max-width:1100px;margin:0 auto}h1{font-size:30px;margin-bottom:24px}h2{font-size:21px;margin-top:36px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:8px}h3{font-size:17px;margin-top:24px;color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:13px;vertical-align:top}th{background:var(--panel)}code{font-family:ui-monospace,Consolas,monospace;font-size:13px}pre{background:var(--code);padding:12px 16px;overflow:auto;border:1px solid var(--border);border-radius:8px}blockquote{border-left:3px solid var(--accent);margin-left:0;padding-left:16px;color:#aeb6c8}
+</style></head><body><main><h1 id="a">方案 A：内容包导入与直传兼容方案</h1>
+<blockquote>
+<p><strong>版本</strong>：v0.1（CLI dry-run 已实施）　｜　<strong>日期</strong>：2026-12-05　｜　<strong>状态</strong>：v0.1 已交付<br />
+<strong>适用范围</strong>：主题库、研究报告、可见性策略的生产迁移与增量更新<br />
+<strong>核心原则</strong>：内容包可上传，运行态不可上传；dry-run 只读，apply 才写。</p>
+</blockquote>
+<h2 id="_1">一、问题边界</h2>
+<p>当前系统已经具备文件系统层面的“直接上传”能力：</p>
+<ul>
+<li>主题库目录放在 <code>&lt;ARCHIVE_ROOT&gt;/校史档案/&lt;主题&gt;/</code>；</li>
+<li>研究报告放在 <code>&lt;ARCHIVE_ROOT&gt;/研究报告/&lt;分类&gt;/</code>；</li>
+<li>系统通过目录扫描发现主题，通过数据库 mtime 变化使缓存失效；</li>
+<li>主题内容通过定向同步进入事件库，报告内容通过报告刷新进入注册表。</li>
+</ul>
+<p>因此，方案 A 不是为了解决“能不能上传”，而是为了解决：</p>
+<ol>
+<li>上传前能否知道会改什么；</li>
+<li>能否阻止误传 <code>events.sqlite3</code>、<code>.env</code>、用户、审计、日志等运行态文件；</li>
+<li>能否校验路径、schema、校验和、附件引用与稳定键；</li>
+<li>能否回滚；</li>
+<li>能否与原有直接上传方式长期共存。</li>
+</ol>
+<h2 id="_2">二、目标与非目标</h2>
+<h3 id="21">2.1 目标</h3>
+<ul>
+<li>建立版本化内容包协议；</li>
+<li>提供 dry-run，只读展示生产差异；</li>
+<li>支持同主题增量覆盖；</li>
+<li>支持直接上传目录被方案 A 接管；</li>
+<li>保持生产用户、审计、日志、反馈、安全配置不被内容迁移污染；</li>
+<li>保持原文件系统上传路径继续可用。</li>
+</ul>
+<h3 id="22">2.2 非目标</h3>
+<ul>
+<li>不拆分 <code>events.sqlite3</code>；</li>
+<li>不引入多数据库物理分库；</li>
+<li>不引入领域服务化；</li>
+<li>不把用户、审计、访问日志、反馈、LLM 配置纳入导入包；</li>
+<li>不改变主题库 SQLite schema；</li>
+<li>不改变现有目录结构与相对路径规则。</li>
+</ul>
+<h2 id="_3">三、当前耦合关系</h2>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>当前位置</th>
+<th>迁移策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主题库源数据</td>
+<td><code>&lt;ARCHIVE_ROOT&gt;/校史档案/&lt;主题&gt;/db、files、raw、export、manifest.json</code></td>
+<td>内容包上传</td>
+</tr>
+<tr>
+<td>事件派生库</td>
+<td><code>events.sqlite3</code> 中的 events / occurrences / relations / source_state 等</td>
+<td>同步重建，不作为内容包</td>
+</tr>
+<tr>
+<td>研究报告源文件</td>
+<td><code>&lt;ARCHIVE_ROOT&gt;/研究报告/&lt;分类&gt;/*.md/.html/.meta.json</code> 与附件</td>
+<td>内容包上传</td>
+</tr>
+<tr>
+<td>报告注册表</td>
+<td><code>research_reports / versions / citations / artifacts</code></td>
+<td>报告刷新重建</td>
+</tr>
+<tr>
+<td>用户管理</td>
+<td><code>users / revoked_tokens / role_assertions</code></td>
+<td>生产本地管理</td>
+</tr>
+<tr>
+<td>运维管理</td>
+<td><code>audit_logs / resource_access_logs / feedback_*</code></td>
+<td>生产本地保留</td>
+</tr>
+<tr>
+<td>档案可见性</td>
+<td><code>material_visibility / theme_visibility</code></td>
+<td>策略包单独应用</td>
+</tr>
+<tr>
+<td>报告可见性</td>
+<td><code>research_categories / research_reports</code> 的 visibility</td>
+<td>策略包单独应用</td>
+</tr>
+<tr>
+<td>模块可见性</td>
+<td><code>feature_flags</code></td>
+<td>策略包单独应用</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a_1">四、方案 A 的实质提升</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>当前直接上传</th>
+<th>方案 A</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>包边界</td>
+<td>靠人工约定</td>
+<td>manifest 明确声明类型、范围、版本</td>
+</tr>
+<tr>
+<td>路径安全</td>
+<td>依赖操作者</td>
+<td>禁止绝对路径、<code>..</code>、盘符、符号链接</td>
+</tr>
+<tr>
+<td>禁止项</td>
+<td>无强制</td>
+<td>禁止 <code>events.sqlite3</code>、<code>.env</code>、用户、审计、日志</td>
+</tr>
+<tr>
+<td>完整性</td>
+<td>无校验</td>
+<td>每文件 sha256 + manifest 校验和</td>
+</tr>
+<tr>
+<td>现网影响</td>
+<td>上传后才知道</td>
+<td>dry-run 先给 added/changed/orphaned</td>
+</tr>
+<tr>
+<td>回滚</td>
+<td>靠手工备份</td>
+<td>强制备份 + 回滚计划</td>
+</tr>
+<tr>
+<td>审计</td>
+<td>没有统一记录</td>
+<td>package_id、确认令牌、审计日志</td>
+</tr>
+<tr>
+<td>同步编排</td>
+<td>人工记得调用</td>
+<td>包类型决定 sync/refresh/policy apply</td>
+</tr>
+<tr>
+<td>可见性</td>
+<td>容易随库误覆盖</td>
+<td>策略包独立，默认不覆盖</td>
+</tr>
+<tr>
+<td>幂等</td>
+<td>人工判断</td>
+<td>同一 package_id 可重复 dry-run，apply 需令牌</td>
+</tr>
+</tbody>
+</table>
+<p>一句话：<strong>方案 A 提升的是迁移闭环，不是文件上传能力本身。</strong></p>
+<h2 id="_4">五、包类型</h2>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>内容</th>
+<th>是否允许</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>theme</code></td>
+<td>单个主题库的 <code>db/</code>、<code>files/</code>、<code>raw/</code>、<code>export/</code>、<code>manifest.json</code></td>
+<td>允许</td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td><code>研究报告/&lt;分类&gt;/</code> 下的 <code>.md/.html/.meta.json</code> 与附件</td>
+<td>允许</td>
+</tr>
+<tr>
+<td><code>policy</code></td>
+<td>可见性、公开开关、排序策略</td>
+<td>允许，但需显式确认</td>
+</tr>
+<tr>
+<td><code>runtime</code></td>
+<td>用户、审计、访问日志、反馈、安全配置、LLM 配置</td>
+<td>禁止上传</td>
+</tr>
+</tbody>
+</table>
+<p>禁止项必须进入硬校验：</p>
+<pre><code class="language-text">events.sqlite3
+.env
+users
+audit_logs
+resource_access_logs
+feedback_*
+security_settings
+llm_settings
+prompt_profiles
+</code></pre>
+<h2 id="_5">六、包结构</h2>
+<pre><code class="language-text">package.zip
+├── manifest.json
+├── checksums.sha256
+└── parts/
+    ├── theme/&lt;theme_slug&gt;/
+    │   ├── db/*.sqlite3
+    │   ├── files/
+    │   ├── raw/
+    │   ├── export/
+    │   └── manifest.json
+    ├── report/&lt;category&gt;/
+    │   ├── *.md
+    │   ├── *.meta.json
+    │   ├── *.html
+    │   └── assets/
+    └── policy/
+        └── policy.json
+</code></pre>
+<h2 id="manifest">七、manifest 最小协议</h2>
+<pre><code class="language-json">{
+  &quot;schema_version&quot;: 1,
+  &quot;package_id&quot;: &quot;theme-gdjys-20261205-a1b2c3d4&quot;,
+  &quot;kind&quot;: &quot;theme&quot;,
+  &quot;mode&quot;: &quot;overlay&quot;,
+  &quot;source_environment&quot;: &quot;local&quot;,
+  &quot;target_environment&quot;: &quot;production&quot;,
+  &quot;created_at&quot;: &quot;2026-12-05T14:00:00&quot;,
+  &quot;target_scope&quot;: {
+    &quot;theme&quot;: &quot;广东省职业技术教研室&quot;
+  },
+  &quot;entries&quot;: [
+    {
+      &quot;path&quot;: &quot;parts/theme/广东省职业技术教研室/db/gd_jys.sqlite3&quot;,
+      &quot;sha256&quot;: &quot;...&quot;,
+      &quot;size&quot;: 123456,
+      &quot;action&quot;: &quot;replace&quot;
+    }
+  ],
+  &quot;apply_options&quot;: {
+    &quot;dry_run_default&quot;: true,
+    &quot;allow_official_switch&quot;: false,
+    &quot;allow_policy_override&quot;: false
+  }
+}
+</code></pre>
+<p>路径规则：</p>
+<ul>
+<li>全部使用相对路径，使用 <code>/</code> 分隔；</li>
+<li>禁止绝对路径、盘符、<code>..</code>、符号链接；</li>
+<li>解包后必须落在暂存区，不能直接写入 <code>&lt;ARCHIVE_ROOT&gt;</code>；</li>
+<li>每个文件必须有 sha256；</li>
+<li>包内声明的 <code>theme_slug</code> / <code>category</code> 必须与目录名一致。</li>
+</ul>
+<h2 id="_6">八、分类校验规则</h2>
+<h3 id="81-theme">8.1 theme 包</h3>
+<ul>
+<li>每个主题最多一个主 <code>*.sqlite3</code>；</li>
+<li><code>announcements</code> 表结构必须匹配；</li>
+<li><code>announcements_fts</code> 必须存在；</li>
+<li><code>source_url</code> 非空且包内唯一；</li>
+<li><code>content_sha256</code> 存在；</li>
+<li><code>attachments.path</code> 只能指向本主题 <code>files/</code>；</li>
+<li>包内 manifest 的 <code>stats.total</code> 与 DB 实际条数一致；</li>
+<li>禁止携带 <code>events.sqlite3</code>。</li>
+</ul>
+<h3 id="82-report">8.2 report 包</h3>
+<ul>
+<li><code>.md</code> 必需；</li>
+<li><code>.meta.json</code> 中 <code>version/status/changelog</code> 字段合法；</li>
+<li><code>status</code> 仅允许 <code>draft/review/official/archived</code>；</li>
+<li>默认不得切换 official；</li>
+<li>引用必须按现有 <code>parse_citations()</code> 规则解析；</li>
+<li>分类目录必须存在于 <code>RESEARCH_DIRS</code>；</li>
+<li>附件路径必须在 <code>&lt;ARCHIVE_ROOT&gt;</code> 内。</li>
+</ul>
+<h3 id="83-policy">8.3 policy 包</h3>
+<p>只允许：</p>
+<pre><code class="language-text">theme_visibility
+material_visibility
+research_category_visibility
+research_report_visibility
+feature_flags_visibility
+category_sort_order
+</code></pre>
+<p>默认 merge，不 replace。生产未被包内明确列出的项保持不变。</p>
+<p><code>public</code> 开关变化必须列为 warning；<code>hidden → public</code> 必须列为 blocker 或需二次确认。</p>
+<h2 id="dry-run">九、dry-run 流程</h2>
+<h3 id="91">9.1 上传暂存</h3>
+<p>上传目标：</p>
+<pre><code class="language-text">&lt;SYSTEM_ROOT&gt;/data/import/staging/&lt;package_id&gt;/
+</code></pre>
+<p>此阶段只写暂存区，不写归档库、不写事件库。</p>
+<h3 id="92">9.2 包完整性校验</h3>
+<ul>
+<li>解析 manifest；</li>
+<li>校验 <code>schema_version</code>；</li>
+<li>校验 zip slip；</li>
+<li>校验禁止路径；</li>
+<li>校验 sha256；</li>
+<li>校验文件大小和文件数上限。</li>
+</ul>
+<p>失败则：</p>
+<pre><code class="language-text">status = blocked
+</code></pre>
+<p>不生成确认令牌。</p>
+<h3 id="93">9.3 包内业务校验</h3>
+<p>按 <code>theme/report/policy</code> 分流校验。</p>
+<p>输出：</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;theme_db_schema&quot;,
+  &quot;status&quot;: &quot;passed|warning|failed&quot;,
+  &quot;detail&quot;: &quot;...&quot;
+}
+</code></pre>
+<h3 id="94">9.4 现网只读比对</h3>
+<p>读取当前生产库，不写入：</p>
+<ul>
+<li><code>source_themes</code></li>
+<li><code>source_state</code></li>
+<li><code>research_reports</code></li>
+<li><code>research_report_versions</code></li>
+<li><code>report_citations</code></li>
+<li><code>material_visibility</code></li>
+<li><code>theme_visibility</code></li>
+<li><code>feature_flags</code></li>
+</ul>
+<p>输出差异：</p>
+<pre><code class="language-json">{
+  &quot;theme&quot;: {
+    &quot;added&quot;: 0,
+    &quot;changed&quot;: 12,
+    &quot;orphan_candidates&quot;: 0,
+    &quot;file_changes&quot;: 9
+  },
+  &quot;report&quot;: {
+    &quot;new_reports&quot;: 1,
+    &quot;new_versions&quot;: 1,
+    &quot;citation_changes&quot;: 8,
+    &quot;official_switch&quot;: false
+  },
+  &quot;policy&quot;: {
+    &quot;changed_items&quot;: 3,
+    &quot;hidden_to_public&quot;: 0
+  }
+}
+</code></pre>
+<h3 id="95">9.5 风险分级</h3>
+<table>
+<thead>
+<tr>
+<th>级别</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocker</td>
+<td>校验和失败、绝对路径、禁止文件、DB schema 不匹配</td>
+</tr>
+<tr>
+<td>warning</td>
+<td>主题 <code>source_url</code> 变化、报告 version 变化、可见性变更</td>
+</tr>
+<tr>
+<td>info</td>
+<td>普通新增、普通正文变更</td>
+</tr>
+</tbody>
+</table>
+<h3 id="96-dry-run">9.6 dry-run 报告</h3>
+<p>报告位置：</p>
+<pre><code class="language-text">&lt;SYSTEM_ROOT&gt;/data/import/reports/&lt;package_id&gt;.json
+</code></pre>
+<p>结构：</p>
+<pre><code class="language-json">{
+  &quot;package_id&quot;: &quot;theme-gdjys-20261205-a1b2c3d4&quot;,
+  &quot;kind&quot;: &quot;theme&quot;,
+  &quot;status&quot;: &quot;passed_with_warnings&quot;,
+  &quot;blockers&quot;: [],
+  &quot;warnings&quot;: [],
+  &quot;checks&quot;: [],
+  &quot;diffs&quot;: {},
+  &quot;apply_plan&quot;: [],
+  &quot;rollback_plan&quot;: {},
+  &quot;confirm_token&quot;: &quot;...&quot;,
+  &quot;expires_at&quot;: &quot;...&quot;
+}
+</code></pre>
+<p>只有无 blocker 才生成 <code>confirm_token</code>。</p>
+<h2 id="apply">十、apply 闸门</h2>
+<p>apply 必须同时满足：</p>
+<ol>
+<li><code>confirm=true</code>；</li>
+<li><code>confirm_token</code> 有效且未过期；</li>
+<li>包 sha256 与 dry-run 时一致；</li>
+<li>当前没有同步、摘要、导入任务在运行；</li>
+<li>已完成备份。</li>
+</ol>
+<p>apply 顺序：</p>
+<pre><code class="language-text">备份 events.sqlite3
+→ 备份受影响主题/报告目录
+→ 暂存文件落地
+→ 主题 sync
+→ 报告 refresh
+→ policy apply
+→ health / counts / smoke test
+→ 写审计
+</code></pre>
+<p>失败则按 <code>rollback_plan</code> 回滚。</p>
+<h2 id="api-cli">十一、建议 API 与 CLI</h2>
+<h3 id="111-api">11.1 API</h3>
+<pre><code class="language-text">POST   /api/v1/admin/import/packages
+GET    /api/v1/admin/import/packages/{id}/dry-run
+POST   /api/v1/admin/import/packages/{id}/apply
+GET    /api/v1/admin/import/packages/{id}/report
+DELETE /api/v1/admin/import/packages/{id}
+</code></pre>
+<h3 id="112-cli">11.2 CLI</h3>
+<pre><code class="language-bash">python scripts/import_package.py --dry-run package.zip
+python scripts/import_package.py --apply &lt;package_id&gt; --token &lt;confirm_token&gt;
+</code></pre>
+<h2 id="_7">十二、与直接上传兼容</h2>
+<p>方案 A 必须兼容原文件系统直接上传。两条入口共存：</p>
+<pre><code class="language-text">直接上传 = legacy 模式
+方案 A 包导入 = managed 模式
+adopt = 把历史直接上传纳入管理
+drift detection = 防止两条路径互相污染
+</code></pre>
+<h3 id="121">12.1 三条路径</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先直接上传，再改用方案 A</td>
+<td>用 adopt 模式扫描当前目录，生成 baseline manifest</td>
+</tr>
+<tr>
+<td>先方案 A，后人工直接上传</td>
+<td>dry-run 检测生产目录漂移，要求接受或重新 adopt</td>
+</tr>
+<tr>
+<td>持续直接上传，不采用方案 A</td>
+<td>允许，但标记为 unmanaged，不享受 dry-run/回滚/包级审计</td>
+</tr>
+</tbody>
+</table>
+<h3 id="122">12.2 导入状态</h3>
+<p>状态文件放在：</p>
+<pre><code class="language-text">&lt;SYSTEM_ROOT&gt;/data/import/state/
+</code></pre>
+<p>不写入主题目录，避免污染内容包。</p>
+<h2 id="_8">十三、同主题增量</h2>
+<p>支持，但分两种口径。</p>
+<h3 id="131-v01">13.1 覆盖式增量：推荐 v0.1</h3>
+<p>包内包含：</p>
+<pre><code class="language-text">完整最新主题 DB
++
+新增/变化的文件
++
+不删除旧文件
++
+dry-run
++
+定向 sync
+</code></pre>
+<p>要求：</p>
+<ul>
+<li>DB 必须完整可打开；</li>
+<li><code>source_url</code> 必须稳定；</li>
+<li>附件路径必须与 DB 引用一致；</li>
+<li>dry-run 报告孤儿附件风险；</li>
+<li>默认不删除文件。</li>
+</ul>
+<h3 id="132-v02">13.2 数据库真增量：延后到 v0.2</h3>
+<p>包内不传完整 DB，而传操作序列：</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;theme&quot;,
+  &quot;mode&quot;: &quot;delta&quot;,
+  &quot;operations&quot;: [
+    {
+      &quot;op&quot;: &quot;upsert_article&quot;,
+      &quot;source_url&quot;: &quot;gdjys://leaders/B14&quot;,
+      &quot;content_sha256&quot;: &quot;...&quot;,
+      &quot;content_html&quot;: &quot;...&quot;,
+      &quot;content_text&quot;: &quot;...&quot;
+    },
+    {
+      &quot;op&quot;: &quot;delete_article&quot;,
+      &quot;source_url&quot;: &quot;gdjys://leaders/OLD&quot;
+    }
+  ]
+}
+</code></pre>
+<p>复杂度更高：需处理 FTS5 重建、附件引用、事务一致性与旧版本兼容。</p>
+<h2 id="_9">十四、落地顺序</h2>
+<ol>
+<li><strong>v0.1</strong>：协议文档、CLI dry-run、manifest/checksum 校验、差异报告；</li>
+<li><strong>v0.2</strong>：apply、确认令牌、备份回滚、审计；</li>
+<li><strong>v0.3</strong>：adopt 模式、drift detection；</li>
+<li><strong>v1.0</strong>：管理端上传页面与任务进度；</li>
+<li><strong>后续</strong>：真增量 delta 包。</li>
+</ol>
+<h2 id="_10">【批判性分析】</h2>
+<p>直接上传不会消失。如果方案 A 要求“所有上传必须走包”，用户会绕开它继续手动拷贝，最终形成两套运维路径但没有统一状态。</p>
+<p>如果完全允许直接写入且不做 drift 检测，包管理基线会失真，dry-run 的差异报告也不可信。</p>
+<p>所以正确设计不是二选一，而是：</p>
+<pre><code class="language-text">直接上传 = 永远兼容
+方案 A = 受管理增强
+adopt = 把历史直接上传纳入管理
+drift detection = 防止两条路径互相污染
+</code></pre>
+<h2 id="_11">【决策锁校验】</h2>
+<p>以下 9 条为方案 A 的决策锁：</p>
+<ol>
+<li>不修改现有主题库目录结构；</li>
+<li>不修改 SQLite schema；</li>
+<li>直接上传继续可用；</li>
+<li>方案 A apply 写入同一相对路径；</li>
+<li>同主题增量采用“完整 DB + 变化文件覆盖”；</li>
+<li>不自动删除旧文件；</li>
+<li>直接上传后产生漂移时，dry-run 必须提示；</li>
+<li>policy 包独立于 content 包；</li>
+<li>用户、日志、审计、<code>.env</code> 永不入包。</li>
+</ol>
+<h2 id="_12">十五、验收标准</h2>
+<ul>
+<li>新增主题包可在 dry-run 中显示 added 数量；</li>
+<li>同主题覆盖包可在 dry-run 中显示 changed / orphaned；</li>
+<li>报告包可显示 version、citation、official 变化；</li>
+<li>policy 包可显示 before/after；</li>
+<li>禁止文件进入包时 dry-run 必须 blocked；</li>
+<li>apply 必须需要确认令牌；</li>
+<li>apply 失败可回滚；</li>
+<li>直接上传后的目录可被 adopt；</li>
+<li>所有路径均可解析到 <code>&lt;ARCHIVE_ROOT&gt;</code> 内的相对位置。</li>
+</ul>
+<h2 id="v01">十六、v0.1 实施状态</h2>
+<ul>
+<li>已实现 <code>app/services/import_package.py</code> 与 <code>scripts/import_package.py --dry-run</code>。</li>
+<li>已实现 manifest/checksums 校验、zip slip 与禁止项阻断、theme/report/policy 分类校验、现网只读差异报告。</li>
+<li>v0.1 不执行 apply、不生成确认令牌、不实现 adopt/drift；详见《方案A 导入CLI使用说明》。</li>
+<li>验证：新增 7 项测试，全套 pytest <strong>166 passed</strong>。</li>
+</ul></main></body></html>

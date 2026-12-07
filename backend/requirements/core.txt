@@ -1,0 +1,33 @@
+# 校史经纬（Jingwei）后端核心依赖
+# 依据：技术栈/requirements-core.txt，按详细设计说明书 3.2 裁剪
+# 裁剪说明：移除 asyncpg（本项目只用 SQLite）、starlette（FastAPI 已内含）、pypinyin（暂不需要）
+# 新增：nh3（后端正文净化，设计说明书 3.2 / 10.4 要求）
+
+# Web 框架
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.20
+
+# 数据访问与迁移
+sqlalchemy[asyncio]>=2.0.23
+aiosqlite>=0.19.0
+alembic>=1.13.0
+
+# 认证与安全
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.0,<4.1.0
+cryptography>=41.0.0
+slowapi>=0.1.9
+nh3>=0.2.17
+
+# 配置与校验
+pydantic>=2.9.0
+pydantic-settings>=2.6.0
+email-validator>=2.1.0
+python-dotenv>=1.0.0
+
+# 定时任务与工具
+apscheduler>=3.10.4
+aiofiles>=23.2.1
+httpx>=0.27.0

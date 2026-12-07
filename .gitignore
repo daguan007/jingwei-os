@@ -1,0 +1,27 @@
+.env
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/**/*.pyc
+frontend/node_modules/
+frontend/dist/
+data/exports/*
+data/logs/*
+data/knowledge/*.sqlite3-shm
+data/knowledge/*.sqlite3-wal
+# 本地模型体积较大，保留在项目目录但不纳入版本库
+models/
+
+# 运行期数据：SQLite 库与备份（单库约 150MB，含业务数据，不入库）
+data/knowledge/
+data/import/
+backend/data/
+
+# 缓存、日志与临时文件
+.pytest_cache/
+frontend/.vite/
+*.log
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,189 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校史经纬 · 方案A 导入CLI使用说明</title><style>
+:root{--bg:#0b0c10;--panel:#12141a;--border:#272b36;--text:#e7e9f0;--accent:#8b95ff;--code:#171a22}
+*{box-sizing:border-box}body{margin:0;padding:48px 24px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.75}
+main{max-width:1000px;margin:0 auto}h1{font-size:30px;margin-bottom:24px}h2{font-size:21px;margin-top:36px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:13px}th{background:var(--panel)}code{font-family:ui-monospace,Consolas,monospace;font-size:13px}pre{background:var(--code);padding:12px 16px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+</style></head><body><main><h1 id="a-cli-v01">方案 A 导入 CLI 使用说明（v0.1）</h1>
+<blockquote>
+<p><strong>版本</strong>：v0.1（仅 dry-run）　｜　<strong>日期</strong>：2026-12-05　｜　<strong>适用脚本</strong>：<code>scripts/import_package.py</code></p>
+</blockquote>
+<h2 id="1">1. 当前能力</h2>
+<p>v0.1 只做两件事：</p>
+<ol>
+<li>校验内容包结构、manifest、checksums 与禁止项；</li>
+<li>对当前生产环境做只读差异比对，输出 dry-run 报告。</li>
+</ol>
+<p>当前不支持：</p>
+<pre><code class="language-text">apply
+确认令牌
+备份回滚执行
+adopt 接管
+drift 状态管理
+管理端上传页面
+</code></pre>
+<p>这些能力属于 v0.2 / v0.3。</p>
+<h2 id="2">2. 命令</h2>
+<pre><code class="language-bash">cd &lt;SYSTEM_ROOT&gt;/backend
+.venv/Scripts/python.exe scripts/import_package.py --dry-run &lt;package.zip&gt;
+</code></pre>
+<p>Linux / Ubuntu：</p>
+<pre><code class="language-bash">cd &lt;SYSTEM_ROOT&gt;/backend
+.venv/bin/python scripts/import_package.py --dry-run &lt;package.zip&gt;
+</code></pre>
+<p>返回码：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">返回码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td>无 blocker，dry-run 通过</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>存在 blocker，或包无法打开</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>未预期的脚本异常</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3">3. 包结构</h2>
+<pre><code class="language-text">package.zip
+├── manifest.json
+├── checksums.sha256
+└── parts/
+    ├── theme/&lt;theme_slug&gt;/
+    ├── report/&lt;category&gt;/
+    └── policy/policy.json
+</code></pre>
+<p><code>manifest.json</code> 与 <code>checksums.sha256</code> 必须在包根。</p>
+<p><code>checksums.sha256</code> 每行格式：</p>
+<pre><code class="language-text">&lt;64位sha256&gt;  parts/theme/&lt;主题&gt;/db/gd_xxx.sqlite3
+</code></pre>
+<h2 id="4">4. 输出</h2>
+<p>CLI 在标准输出打印完整 JSON 报告，同时在：</p>
+<pre><code class="language-text">&lt;SYSTEM_ROOT&gt;/data/import/reports/&lt;package_id&gt;.json
+</code></pre>
+<p>保存同一份报告。</p>
+<p>解包暂存区：</p>
+<pre><code class="language-text">&lt;SYSTEM_ROOT&gt;/data/import/staging/&lt;package_id&gt;/
+</code></pre>
+<p>dry-run 只写暂存区与报告目录，不写：</p>
+<pre><code class="language-text">&lt;ARCHIVE_ROOT&gt;/校史档案
+&lt;ARCHIVE_ROOT&gt;/研究报告
+&lt;SYSTEM_ROOT&gt;/data/knowledge/events.sqlite3
+</code></pre>
+<h2 id="5">5. 报告状态</h2>
+<table>
+<thead>
+<tr>
+<th>status</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>passed</code></td>
+<td>无 blocker、无 warning</td>
+</tr>
+<tr>
+<td><code>passed_with_warnings</code></td>
+<td>可继续，但需人工确认 warning</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>存在阻断项，禁止进入 apply</td>
+</tr>
+</tbody>
+</table>
+<p>v0.1 的 <code>confirm_token</code> 固定为 <code>null</code>，因为 apply 尚未实现。</p>
+<h2 id="6">6. 三类包要点</h2>
+<h3 id="theme">theme 包</h3>
+<ul>
+<li><code>parts/theme/&lt;主题&gt;/db/</code> 下最多一个主 sqlite3；</li>
+<li>必须存在 <code>announcements</code> 与 <code>announcements_fts</code>；</li>
+<li><code>source_url</code> 非空且唯一；</li>
+<li><code>content_sha256</code> 必须是 64 位 hex；</li>
+<li>附件路径必须是相对路径，且文件存在于包内。</li>
+</ul>
+<p>报告差异：</p>
+<pre><code class="language-json">{
+  &quot;added&quot;: 1,
+  &quot;changed&quot;: 2,
+  &quot;orphaned_candidates&quot;: 0,
+  &quot;unchanged&quot;: 9,
+  &quot;sync_state&quot;: {
+    &quot;added&quot;: 1,
+    &quot;changed&quot;: 2,
+    &quot;orphaned_candidates&quot;: 0
+  }
+}
+</code></pre>
+<h3 id="report">report 包</h3>
+<ul>
+<li>分类必须在 <code>RESEARCH_DIRS</code>；</li>
+<li>每个 <code>.md</code> 建议配套 <code>.meta.json</code>；</li>
+<li><code>status</code> 仅允许 <code>draft/review/official/archived</code>；</li>
+<li>新版本标记 official 会给出 warning；</li>
+<li>切换已有 official 且 <code>allow_official_switch=false</code> 会阻断。</li>
+</ul>
+<h3 id="policy">policy 包</h3>
+<p>仅允许字段：</p>
+<pre><code class="language-text">theme_visibility
+material_visibility
+research_category_visibility
+research_report_visibility
+feature_flags_visibility
+category_sort_order
+</code></pre>
+<p><code>hidden/private → public</code> 会产生 warning，必须人工确认。</p>
+<h2 id="7">7. 禁止项</h2>
+<p>发现以下文件或路径会直接阻断：</p>
+<pre><code class="language-text">events.sqlite3
+.env
+users
+audit_logs
+resource_access_logs
+feedback_*
+security_settings
+llm_settings
+prompt_profiles
+prompt_profile_rules
+parts/runtime/
+</code></pre>
+<h2 id="8">8. 示例</h2>
+<pre><code class="language-bash">.venv/Scripts/python.exe scripts/import_package.py --dry-run ./theme-gdjys-20261205.zip
+</code></pre>
+<p>输出片段：</p>
+<pre><code class="language-json">{
+  &quot;package_id&quot;: &quot;theme-gdjys-20261205&quot;,
+  &quot;kind&quot;: &quot;theme&quot;,
+  &quot;status&quot;: &quot;passed_with_warnings&quot;,
+  &quot;warnings&quot;: [&quot;主题尚未注册；apply 后需先注册并启用&quot;],
+  &quot;diffs&quot;: {
+    &quot;theme&quot;: {
+      &quot;added&quot;: 3,
+      &quot;changed&quot;: 12,
+      &quot;orphaned_candidates&quot;: 0,
+      &quot;unchanged&quot;: 79
+    }
+  },
+  &quot;confirm_token&quot;: null
+}
+</code></pre>
+<h2 id="9">9. 已知限制</h2>
+<ul>
+<li>不会执行 apply；</li>
+<li>不生成确认令牌；</li>
+<li>不写入 adopt / drift 状态；</li>
+<li>主题真增量 delta 包不支持；</li>
+<li>报告 slug 冲突不模拟 refresh 的目录前缀规避逻辑，仅按 Markdown 文件名计算基础 slug。</li>
+</ul>
+<h2 id="10">10. 测试</h2>
+<pre><code class="language-bash">.venv/Scripts/python.exe -m pytest -q tests/test_import_package.py
+</code></pre></main></body></html>

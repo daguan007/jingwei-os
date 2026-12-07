@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更记录：研究报告注册与元信息分类</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#12141a; --panel-2:#171a22; --border:#272b36;
+  --text:#e7e9f0; --muted:#9ca3b4; --faint:#6b7280;
+  --accent:#8b95ff; --accent-2:#55d6c2; --accent-3:#f2b866;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+  background:rgba(11,12,16,.85);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.brand{font-weight:650;letter-spacing:.2px;font-size:14px}
+.tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 28px 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px}
+nav.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 14px;font-size:13px}
+nav.toc .toc-title{font-size:12px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:0 0 10px 8px}
+nav.toc ul{list-style:none;margin:0;padding-left:0}
+nav.toc ul ul{padding-left:12px;border-left:1px solid var(--border);margin:4px 0 8px 6px}
+nav.toc li{margin:3px 0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 8px;border-radius:7px;line-height:1.45}
+nav.toc a:hover{color:var(--text);background:var(--panel-2)}
+article{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:38px 44px;box-shadow:var(--shadow);min-width:0}
+h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px;
+   background:linear-gradient(92deg,#ffffff 10%,var(--accent) 62%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);letter-spacing:.2px}
+h2:first-of-type{margin-top:26px}
+h3{font-size:17px;margin:30px 0 12px;color:var(--accent-2)}
+h4{font-size:14px;margin:20px 0 8px;color:var(--accent-3)}
+p{margin:10px 0}
+strong{color:#fff;font-weight:650}
+em{color:var(--accent-3);font-style:normal}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--panel-2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:3px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel-2);color:#fff;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+td strong{color:var(--text)}
+code{background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;color:var(--accent-2)}
+pre{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55}
+pre code{background:none;border:0;padding:0;color:#d7dbe8;font-size:12.5px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+a{color:var(--accent);word-break:break-all}
+footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);font-size:12px}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:24px 16px 60px}
+  nav.toc{position:static;max-height:none}
+  article{padding:26px 20px}
+  h1{font-size:25px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,nav.toc{display:none}
+  .wrap{display:block;padding:0}
+  article{border:0;box-shadow:none;padding:0}
+  h1,h2,h3,h4,strong{color:#111}
+  h1{background:none;-webkit-text-fill-color:#111;color:#111}
+  table,pre{display:table;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <span class="dot"></span><span class="brand">校史经纬 · 详细设计</span>
+  <span class="tag">Jingwei · v1.45</span>
+</div></div>
+<div class="wrap">
+  <nav class="toc"><p class="toc-title">目录</p><div class="toc">
+<ul>
+<li><a href="#_1">变更记录：研究报告注册扩展与元信息分类</a><ul>
+<li><a href="#_2">一、变更起因</a></li>
+<li><a href="#_3">二、改动清单</a></li>
+<li><a href="#_4">三、详细变更说明</a><ul>
+<li><a href="#31">3.1 元信息状态修正（关键前置）</a></li>
+<li><a href="#32">3.2 报告注册</a></li>
+<li><a href="#33">3.3 分类调整</a></li>
+<li><a href="#34">3.4 文档与记忆同步</a></li>
+</ul>
+</li>
+<li><a href="#_5">四、验证记录</a></li>
+<li><a href="#_6">五、后续注意事项</a></li>
+<li><a href="#_7">六、关联文件</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+  <article><h1 id="_1">变更记录：研究报告注册扩展与元信息分类</h1>
+<blockquote>
+<p><strong>变更编号</strong>：CHG-20261202-01　|　<strong>日期</strong>：2026-12-02　|　<strong>状态</strong>：已完成并验证
+<strong>关联版本</strong>：详细设计说明书 v1.48（新增 18.56 节）
+<strong>影响范围</strong>：研究报告模块（分类 / 报告 / 版本）、三份研究文档的元信息与 HTML、项目长期记忆
+<strong>性质</strong>：配置与数据变更，未修改系统业务代码；原始归档库保持只读不变</p>
+</blockquote>
+<hr />
+<h2 id="_2">一、变更起因</h2>
+<p>三份新完成的研究文档已落盘，但尚未注册进校史经纬系统，普通用户无法在研究报告模块中查阅：</p>
+<table>
+<thead>
+<tr>
+<th>文档</th>
+<th>性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>广东职业教育权威源调查研究（1976—2026）</td>
+<td>省级外部参照研究</td>
+</tr>
+<tr>
+<td>广东技工教育20年发展历程证据链（2006—2026）</td>
+<td>省级外部参照研究</td>
+</tr>
+<tr>
+<td>校史研究方法论与元信息（v1.0）</td>
+<td>研究方法与元信息，需与实体研究报告区隔</td>
+</tr>
+</tbody>
+</table>
+<p>经确认方案：两份广东研究归入既有「时代背景研究」分类；方法论新建独立分类「研究方法与元信息」，避免被误读为又一项研究发现。</p>
+<hr />
+<h2 id="_3">二、改动清单</h2>
+<table>
+<thead>
+<tr>
+<th>序号</th>
+<th>类别</th>
+<th>改动项</th>
+<th>变更内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>元信息</td>
+<td>三份 <code>.meta.json</code> 的 <code>status</code></td>
+<td><code>active</code> → <code>official</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>渲染脚本</td>
+<td>三份 <code>build_*.py</code> 状态映射</td>
+<td>增加 <code>official → 在用</code>，HTML 徽标保持不变</td>
+</tr>
+<tr>
+<td>3</td>
+<td>文档产物</td>
+<td>三份报告 HTML</td>
+<td>重新渲染，徽标维持"在用"</td>
+</tr>
+<tr>
+<td>4</td>
+<td>分类</td>
+<td><code>research_categories</code></td>
+<td>新建 <code>研究方法与元信息</code>（第 7 类）；补写两个分类描述；修正排序</td>
+</tr>
+<tr>
+<td>5</td>
+<td>报告</td>
+<td><code>research_reports</code></td>
+<td>注册三份报告，写入标题、路径、分类、排序、可见性</td>
+</tr>
+<tr>
+<td>6</td>
+<td>版本</td>
+<td><code>research_report_versions</code></td>
+<td>自动建立三条 v1.0 / official 版本记录并回写正式版指针</td>
+</tr>
+<tr>
+<td>7</td>
+<td>审计</td>
+<td><code>audit_logs</code></td>
+<td>注册动作由管理接口自动记审计</td>
+</tr>
+<tr>
+<td>8</td>
+<td>设计文档</td>
+<td><code>详细设计说明书.md/.html</code></td>
+<td>升 v1.48，新增 18.56 节，重渲染</td>
+</tr>
+<tr>
+<td>9</td>
+<td>项目记忆</td>
+<td><code>.workbuddy/memory/2026-12-02.md</code>、<code>MEMORY.md</code></td>
+<td>记录本次变更与两条经验约定</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_4">三、详细变更说明</h2>
+<h3 id="31">3.1 元信息状态修正（关键前置）</h3>
+<p>系统版本状态合法取值为 <code>draft / review / official / archived</code>。三份文档的 meta 原先写作 <code>status: "active"</code>（表达"在用"），该值不在合法集合内，若直接注册会被降级为 <code>draft</code>，导致普通用户查看详情时无法读取正文。</p>
+<p>处理：三份 meta 统一改为 <code>official</code>；同时修改三个渲染脚本的状态映射，使对外 HTML 徽标仍显示中文"在用"，呈现效果不变。</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>字段</th>
+<th>变更前</th>
+<th>变更后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>研究报告/时代背景研究/广东职业教育权威源调查研究.meta.json</code></td>
+<td>status</td>
+<td><code>active</code></td>
+<td><code>official</code></td>
+</tr>
+<tr>
+<td><code>研究报告/时代背景研究/广东技工教育20年发展历程链条.meta.json</code></td>
+<td>status</td>
+<td><code>active</code></td>
+<td><code>official</code></td>
+</tr>
+<tr>
+<td><code>研究报告/研究方法与元信息/校史研究方法论.meta.json</code></td>
+<td>status</td>
+<td><code>active</code></td>
+<td><code>official</code></td>
+</tr>
+<tr>
+<td><code>.workbuddy/build_gd_voc_html.py</code> 等三个渲染脚本</td>
+<td>状态映射</td>
+<td>仅 <code>active → 在用</code></td>
+<td>增加 <code>official → 在用</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32">3.2 报告注册</h3>
+<p>通过 <code>POST /api/v1/admin/reports/register</code>（admin 身份）正规注册，确保走既有版本化与审计逻辑，而非直接写库。</p>
+<table>
+<thead>
+<tr>
+<th>slug</th>
+<th>标题</th>
+<th>分类</th>
+<th style="text-align: right;">sort_order</th>
+<th>版本</th>
+<th>visibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>广东职业教育权威源调查研究</td>
+<td>广东职业教育与技工教育权威源调查研究（1976—2026）</td>
+<td>时代背景研究</td>
+<td style="text-align: right;">30</td>
+<td>v1.0 / official</td>
+<td>authenticated</td>
+</tr>
+<tr>
+<td>广东技工教育20年发展历程链条</td>
+<td>广东技工教育20年发展历程证据链（2006—2026）</td>
+<td>时代背景研究</td>
+<td style="text-align: right;">40</td>
+<td>v1.0 / official</td>
+<td>authenticated</td>
+</tr>
+<tr>
+<td>校史研究方法论</td>
+<td>校史研究方法论与元信息（v1.0）</td>
+<td>研究方法与元信息</td>
+<td style="text-align: right;">10</td>
+<td>v1.0 / official</td>
+<td>authenticated</td>
+</tr>
+</tbody>
+</table>
+<p>三份注册的 <code>citations</code> 均为 0——这三份 meta 未提供 <code>citations</code> 结构，正文也没有 <code>- [A1](URL)</code> 形式的来源索引行，因此版本引述浮窗为空，属预期行为，不影响正文与来源索引章节的阅读。</p>
+<h3 id="33">3.3 分类调整</h3>
+<p>注册前系统有 6 个分类，注册后为 7 个：</p>
+<table>
+<thead>
+<tr>
+<th>slug</th>
+<th style="text-align: right;">sort_order</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>时代背景研究</td>
+<td style="text-align: right;">10</td>
+<td>本次补写描述：国家与广东职业教育、技工教育的时代坐标与权威参照</td>
+</tr>
+<tr>
+<td>建设与管理研究</td>
+<td style="text-align: right;">20</td>
+<td>未变</td>
+</tr>
+<tr>
+<td>组织沿革</td>
+<td style="text-align: right;">30</td>
+<td>未变</td>
+</tr>
+<tr>
+<td>专业建设与人才培养模式演进</td>
+<td style="text-align: right;">40</td>
+<td>未变（空目录待填充）</td>
+</tr>
+<tr>
+<td>学生技能竞赛与文体活动谱系</td>
+<td style="text-align: right;">50</td>
+<td>未变（空目录待填充）</td>
+</tr>
+<tr>
+<td>党建引领与校园文化建设</td>
+<td style="text-align: right;">60</td>
+<td>未变（空目录待填充）</td>
+</tr>
+<tr>
+<td><strong>研究方法与元信息</strong></td>
+<td style="text-align: right;"><strong>70</strong></td>
+<td><strong>本次新建</strong>，描述：校史研究的方法规则、证据分级、口径警戒线与版本元信息</td>
+</tr>
+</tbody>
+</table>
+<p><strong>修正说明</strong>：注册接口内部调用 <code>upsert_category(sort_order=100)</code>，会把既有分类的排序覆盖为 100。本次注册导致「时代背景研究」从 10 被改为 100，注册完成后已用事务 SQL 恢复为 10，并将新分类设为 70。此项接口行为已作为已知限制写入设计说明书 18.56。</p>
+<h3 id="34">3.4 文档与记忆同步</h3>
+<ul>
+<li><code>system/docs/详细设计说明书.md</code>：版本由 v1.47 升至 <strong>v1.48</strong>，新增 18.56 节记录本次变更；<code>.html</code> 已重渲染。</li>
+<li><code>.workbuddy/memory/2026-12-02.md</code>：追加本次变更过程与结论。</li>
+<li><code>.workbuddy/memory/MEMORY.md</code>：更新分类数量为 7、补充"meta 状态必须用 official/review/draft/archived"与"注册后复核分类排序"两条约定。</li>
+</ul>
+<hr />
+<h2 id="_5">四、验证记录</h2>
+<table>
+<thead>
+<tr>
+<th>验证项</th>
+<th>方法</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三份报告注册</td>
+<td>管理接口返回</td>
+<td>均 HTTP 200，<code>citations=0</code></td>
+</tr>
+<tr>
+<td>分类分组</td>
+<td><code>GET /api/v1/admin/research/reports</code></td>
+<td>7 类正确分组：时代背景 4 份、建设与管理 1、组织沿革 1、研究方法与元信息 1</td>
+</tr>
+<tr>
+<td>报告详情</td>
+<td><code>GET /api/v1/reports/{slug}</code> × 3</td>
+<td>均 HTTP 200，版本 <code>v1.0 / official</code></td>
+</tr>
+<tr>
+<td>普通用户可见性</td>
+<td>版本状态与 <code>official_version_id</code> 指针</td>
+<td>三份均指向 official 版本</td>
+</tr>
+<tr>
+<td>HTML 徽标</td>
+<td>三份 HTML 文本检查</td>
+<td>均显示"在用"，无 <code>official</code> 字样外泄</td>
+</tr>
+<tr>
+<td>版本记录</td>
+<td>数据库直查</td>
+<td>id 20/21/22，<code>status=official</code>，<code>source_count=0</code></td>
+</tr>
+<tr>
+<td>路径规则</td>
+<td>严格正则扫描（盘符前非字母数字）</td>
+<td>新增/修改的 meta 与文档 0 处本地绝对路径；设计说明书 13 处为迁移章节历史沿革，属规则例外</td>
+</tr>
+<tr>
+<td>设计说明书</td>
+<td>HTML 重渲染检查</td>
+<td>含 v1.48 与 18.56</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_6">五、后续注意事项</h2>
+<ol>
+<li><strong>新建报告的 meta 状态</strong>：必须使用 <code>draft / review / official / archived</code> 之一；表达"在用"请写 <code>official</code>，由渲染脚本映射为中文显示。写 <code>active</code> 会导致版本降级为 draft、普通用户不可见。</li>
+<li><strong>注册新分类报告后复核排序</strong>：<code>register_report</code> 会把分类 <code>sort_order</code> 覆盖为 100，需在注册后检查 <code>research_categories</code> 并恢复预期顺序。</li>
+<li><strong>引述浮窗为空属预期</strong>：三份报告未提供 <code>citations</code> 结构，如需启用右侧引述浮窗，需在 meta 中补充 <code>citations</code>（按 <code>ref_key</code> 提供 <code>quote / location / source_type</code>），并重新注册版本。</li>
+<li><strong>服务重启</strong>：本次变更期间服务保持运行，配置变更通过 API 与数据库即时生效，无需重启；前端刷新即可见。</li>
+</ol>
+<hr />
+<h2 id="_7">六、关联文件</h2>
+<p><strong>报告文档</strong>
+- <code>研究报告/时代背景研究/广东职业教育权威源调查研究.md / .html / .meta.json</code>
+- <code>研究报告/时代背景研究/广东技工教育20年发展历程链条.md / .html / .meta.json</code>
+- <code>研究报告/研究方法与元信息/校史研究方法论.md / .html / .meta.json</code></p>
+<p><strong>渲染脚本</strong>
+- <code>.workbuddy/build_gd_voc_html.py</code>
+- <code>.workbuddy/build_gd_tech_20y_html.py</code>
+- <code>.workbuddy/build_methodology_html.py</code></p>
+<p><strong>系统文档与数据</strong>
+- <code>system/docs/详细设计说明书.md / .html</code>（v1.48 / 18.56）
+- 数据库表：<code>research_categories</code>、<code>research_reports</code>、<code>research_report_versions</code>、<code>audit_logs</code></p>
+<hr />
+<blockquote>
+<p>本记录描述的是配置与数据层面的变更，不涉及归档原始库；所有本地路径均以 <code>&lt;ARCHIVE_ROOT&gt;</code> 或相对锚点表示。</p>
+</blockquote></article>
+</div>
+<footer>本次为配置与数据变更，不涉及归档原始库；路径均以 &lt;ARCHIVE_ROOT&gt; 或相对锚点表示。</footer>
+</body>
+</html>

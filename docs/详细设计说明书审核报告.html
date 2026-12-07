@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校史经纬详细设计说明书审核报告</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#12141a; --panel-2:#171a22; --border:#272b36;
+  --text:#e7e9f0; --muted:#9ca3b4; --faint:#6b7280;
+  --accent:#8b95ff; --accent-2:#55d6c2; --accent-3:#f2b866;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+  background:rgba(11,12,16,.85);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.brand{font-weight:650;letter-spacing:.2px;font-size:14px}
+.tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 28px 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px}
+nav.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 14px;font-size:13px}
+nav.toc .toc-title{font-size:12px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:0 0 10px 8px}
+nav.toc ul{list-style:none;margin:0;padding-left:0}
+nav.toc ul ul{padding-left:12px;border-left:1px solid var(--border);margin:4px 0 8px 6px}
+nav.toc li{margin:3px 0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 8px;border-radius:7px;line-height:1.45}
+nav.toc a:hover{color:var(--text);background:var(--panel-2)}
+article{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:38px 44px;box-shadow:var(--shadow);min-width:0}
+h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px;
+   background:linear-gradient(92deg,#ffffff 10%,var(--accent) 62%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);letter-spacing:.2px}
+h2:first-of-type{margin-top:26px}
+h3{font-size:17px;margin:30px 0 12px;color:var(--accent-2)}
+h4{font-size:14px;margin:20px 0 8px;color:var(--accent-3)}
+p{margin:10px 0}
+strong{color:#fff;font-weight:650}
+em{color:var(--accent-3);font-style:normal}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--panel-2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:3px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel-2);color:#fff;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+td strong{color:var(--text)}
+code{background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;color:var(--accent-2)}
+pre{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55}
+pre code{background:none;border:0;padding:0;color:#d7dbe8;font-size:12.5px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+a{color:var(--accent);word-break:break-all}
+footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);font-size:12px}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:24px 16px 60px}
+  nav.toc{position:static;max-height:none}
+  article{padding:26px 20px}
+  h1{font-size:25px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,nav.toc{display:none}
+  .wrap{display:block;padding:0}
+  article{border:0;box-shadow:none;padding:0}
+  h1,h2,h3,h4,strong{color:#111}
+  h1{background:none;-webkit-text-fill-color:#111;color:#111}
+  table,pre{display:table;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <span class="dot"></span><span class="brand">校史经纬 · 设计审核</span>
+  <span class="tag">v1.0 基准 · 2026-11-28</span>
+</div></div>
+<div class="wrap">
+  <nav class="toc"><p class="toc-title">目录</p><div class="toc">
+<ul>
+<li><a href="#_1">校史经纬系统详细设计说明书审核报告</a><ul>
+<li><a href="#_2">一、总体结论</a></li>
+<li><a href="#_3">二、问题清单</a><ul>
+<li><a href="#p0">P0（阻断，必须先修）</a></li>
+<li><a href="#p1">P1（重要）</a></li>
+<li><a href="#p2">P2（一般）</a></li>
+</ul>
+</li>
+<li><a href="#_4">三、与上位文档对齐检查</a></li>
+<li><a href="#_5">四、修订状态</a></li>
+<li><a href="#_6">五、实施前建议</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+  <article><h1 id="_1">校史经纬系统详细设计说明书审核报告</h1>
+<blockquote>
+<p>审核基准：<code>system/docs/详细设计说明书.md</code> v1.0　｜　审核日期：2026-11-28</p>
+<p>审核维度：内部一致性、技术可行性、功能完整性、与上位文档对齐。</p>
+<p>上位文档：<code>技术栈/技术选型方案.md</code>、<code>事件关联研究/事件抽取与关联查询方案.md</code> v1.5、<code>事件关联研究/方案审核报告.md</code>。</p>
+</blockquote>
+<hr />
+<h2 id="_2">一、总体结论</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>评级</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内部一致性</td>
+<td><strong>基本完整（3 处阻断）</strong></td>
+<td>兼容端点的认证要求与过渡验证手段互相矛盾；接口清单缺功能入口；只读连接 URL 写法有误</td>
+</tr>
+<tr>
+<td>技术可行性</td>
+<td><strong>可行（1 处需修）</strong></td>
+<td>SQLAlchemy 的 SQLite 只读 URL 缺 <code>uri=true</code>，<code>mode=ro</code> 可能不生效</td>
+</tr>
+<tr>
+<td>功能完整性</td>
+<td><strong>较完整（4 项缺口）</strong></td>
+<td>缺少健康检查、登出、名册查询与名册导入接口</td>
+</tr>
+<tr>
+<td>上位文档对齐</td>
+<td><strong>基本一致（2 处遗漏）</strong></td>
+<td>漏写 <code>date_candidates</code> 字段与新主题接入的哈希基线步骤</td>
+</tr>
+</tbody>
+</table>
+<p><strong>总判断</strong>：设计主体可用，但<strong>不建议按 v1.0 直接开工</strong>。P0 三项必须在 M0/M1 前修正，否则会出现"兼容性无法验收、只读约束形同虚设、功能入口缺失"三类实际问题。</p>
+<hr />
+<h2 id="_3">二、问题清单</h2>
+<h3 id="p0">P0（阻断，必须先修）</h3>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>位置</th>
+<th>问题</th>
+<th>修订要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>6.3、13.1 vs 选型方案 11.5</td>
+<td>说明书规定兼容端点需 <code>viewer</code> 登录，但 browser 静态前端没有登录界面、不携带 JWT；选型方案却把"browser 前端指向新后端跑通全流程"作为兼容验证手段，两者无法同时成立</td>
+<td>明确 browser 前端<strong>不能直连</strong>新后端；兼容验收改为"脚本注入 viewer token 的契约测试 + 新前端 20 篇抽样对比"</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>13.2 vs 10.1、8.5</td>
+<td>v1 接口清单缺 <code>GET /api/v1/health</code>、<code>POST /api/v1/auth/logout</code>、<code>GET /api/v1/roster</code>、<code>POST /api/v1/roster/import</code>，但登录流程、名册导入流程都依赖它们</td>
+<td>补齐四个接口及其权限；导出接口明确为 M4 提供并补入清单</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>5.2</td>
+<td>SQLAlchemy 只读 URL 写作 <code>sqlite:///{path}?mode=ro</code>，缺少 <code>uri=true</code>，SQLite dialect 可能忽略 <code>mode=ro</code>，导致归档库可被写入</td>
+<td>改为 <code>sqlite:///{path}?mode=ro&amp;uri=true</code>，并在 M0 加"写操作必须抛错"的测试用例</td>
+</tr>
+</tbody>
+</table>
+<h3 id="p1">P1（重要）</h3>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>位置</th>
+<th>问题</th>
+<th>修订要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C4</td>
+<td>4.4 vs 事件方案 v1.5 B3</td>
+<td>事件方案已新增 <code>date_candidates</code>（多日期候选 JSON），说明书 <code>events</code> 关键字段未列，7.2 却写"其余候选入候选列表"</td>
+<td>在 <code>events</code> 字段表中补 <code>date_candidates</code></td>
+</tr>
+<tr>
+<td>C5</td>
+<td>11.3 vs 4.2 第 6 条</td>
+<td>新主题接入流程缺"建立原始库哈希基线"步骤，与 4.2 的约束不一致</td>
+<td>流程首步改为"注册 + 建立哈希基线"</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>10.3 vs 13.2</td>
+<td>限流规则提到"导出 20 次/分钟"，但接口清单无导出接口</td>
+<td>补 <code>GET /api/v1/export</code>（editor，M4）或删除该限流项</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>14.2</td>
+<td><code>KNOWLEDGE_DB</code> 使用相对路径，未定义解析基准</td>
+<td>写明"相对 <code>system/</code> 目录解析，生产建议配置绝对路径"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="p2">P2（一般）</h3>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>位置</th>
+<th>问题</th>
+<th>修订要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C8</td>
+<td>12.1</td>
+<td>路由表无根路径 <code>/</code> 的重定向说明，而 <code>/search</code> 被称为默认页</td>
+<td>补 <code>/</code> → <code>/search</code> 重定向</td>
+</tr>
+<tr>
+<td>C9</td>
+<td>2.3 vs 10.2</td>
+<td>离线用户角色在概述中定义，但未出现在 RBAC 权限矩阵</td>
+<td>在矩阵中加脚注：离线用户不进入新系统，直接使用 browser 只读归档</td>
+</tr>
+<tr>
+<td>C10</td>
+<td>4.1、5.1</td>
+<td>名册解析 CSV 位于 <code>事件关联研究/export/</code>，系统跨目录只读引用，说明书未说明该依赖</td>
+<td>补一句"名册只读引用该目录，不复制、不移动"</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_4">三、与上位文档对齐检查</h2>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>说明书</th>
+<th>上位文档</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系统数据目录</td>
+<td><code>system/data/</code></td>
+<td>选型方案第十章</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>主题库零改动 + <code>mode=ro</code></td>
+<td>4.2</td>
+<td>选型方案 10.5 / 事件方案</td>
+<td>一致（但 C3 实现方式有误）</td>
+</tr>
+<tr>
+<td>事件库表数量</td>
+<td>21 张（4+4+4+4+3+2）</td>
+<td>事件方案 v1.5 各章</td>
+<td>数量正确，清单完整</td>
+</tr>
+<tr>
+<td>事件 ID 稳定键</td>
+<td>sha256(规范标题+系列+发生年) 前 16 位</td>
+<td>事件方案 11.3</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>多日期优先级</td>
+<td>首句 → 落款 → 发布日</td>
+<td>事件方案 5.1（v1.5 B3）</td>
+<td>一致（字段缺 <code>date_candidates</code>，见 C4）</td>
+</tr>
+<tr>
+<td>名册时点精度</td>
+<td>era / snapshot_inferred</td>
+<td>事件方案 5.4.2</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>P1 小样规模</td>
+<td>450 条三库分层</td>
+<td>方案审核报告 B2</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>图谱验收</td>
+<td>≥2 跳、20 条边抽检</td>
+<td>事件方案 12.5</td>
+<td>一致</td>
+</tr>
+<tr>
+<td>兼容端点数量</td>
+<td>5 个</td>
+<td>选型方案 11.2</td>
+<td>一致（认证方式见 C1）</td>
+</tr>
+<tr>
+<td>阶段划分</td>
+<td>M0—M5</td>
+<td>选型方案第七章</td>
+<td>一致</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_5">四、修订状态</h2>
+<p>上述问题已在说明书 <strong>v1.1</strong> 中修订：C1—C7 全部处理，C8—C10 一并修正。修订处以 <code>v1.1 修订</code> 标注。</p>
+<p><strong>仍需在实施阶段验证的开放问题</strong>：</p>
+<ol>
+<li>SQLAlchemy <code>mode=ro&amp;uri=true</code> 在自己的环境里是否确实拒绝写入（M0 必测）；</li>
+<li>兼容端点的契约测试脚本如何稳定注入 viewer token（M1 设计）；</li>
+<li>导出接口的具体格式（CSV / JSONL）与字段范围（M4 前定）。</li>
+</ol>
+<hr />
+<h2 id="_6">五、实施前建议</h2>
+<ul>
+<li><strong>先修后做</strong>：C1—C3 属阻断项，影响兼容性验收与归档安全，M0 前必须闭环；</li>
+<li><strong>安全实测优先</strong>：M0 阶段把"归档库不可写"做成自动化测试，而不是只写在文档里；</li>
+<li><strong>兼容验收调整</strong>：不再尝试 browser 前端直连新后端，改用契约测试 + 新前端抽样对比；</li>
+<li><strong>接口先行</strong>：M1 先把 health / login / logout / 名册接口定稿，避免前端开发时反复返工。</li>
+</ul>
+<p><strong>最终判断</strong>：说明书结构完整、设计粒度足够，修订 v1.1 后可作为开发依据。</p></article>
+</div>
+<footer>本审核基于详细设计说明书 v1.0 与上位文档交叉核对，10 项问题已在 v1.1 修订；审核过程未改动任何原始归档。</footer>
+</body>
+</html>

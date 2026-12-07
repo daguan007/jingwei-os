@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校史经纬 · 材料可见性控制使用说明</title><style>
+:root{--bg:#0b0c10;--panel:#12141a;--border:#272b36;--text:#e7e9f0;--accent:#8b95ff;--code:#171a22}
+*{box-sizing:border-box}body{margin:0;padding:48px 24px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.75}
+main{max-width:920px;margin:0 auto}h1{font-size:30px;margin-bottom:24px}h2{font-size:21px;margin-top:36px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:14px}th{background:var(--panel)}pre{background:var(--code);padding:16px;border-radius:8px;overflow:auto;border:1px solid var(--border)}code{font-family:ui-monospace,Consolas,monospace;font-size:13px}strong{color:var(--accent)}
+</style></head><body><main><h1 id="_1">校史经纬 · 材料可见性控制使用说明</h1>
+<p>适用：对 12 个主题库中的单份材料进行可见性控制，并在管理页查看各库材料结构特点。</p>
+<h2 id="1">1. 可见性四档</h2>
+<table>
+<thead>
+<tr>
+<th>档位</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public</code> 公开</td>
+<td>匿名与登录用户均可见（前提是所在功能模块允许匿名）</td>
+</tr>
+<tr>
+<td><code>authenticated</code> 登录可见</td>
+<td>所有登录用户可见，<strong>存量材料默认值</strong></td>
+</tr>
+<tr>
+<td><code>restricted</code> 指定人可见</td>
+<td>仅管理员与白名单中的用户 ID 可见</td>
+</tr>
+<tr>
+<td><code>hidden</code> 不可见</td>
+<td>仅管理员可见，其他用户访问原文返回“材料不可见”</td>
+</tr>
+</tbody>
+</table>
+<p><strong>当前默认：主题与单条材料均为 <code>public</code> 公开，未登录也可浏览。</strong></p>
+<p>管理员始终可见全部材料。指定人可见按<strong>用户 ID</strong>精确匹配，不按用户名匹配。</p>
+<h2 id="15">1.5 主题级硬闸门</h2>
+<p>主题级只有两档：<strong>可见 / 不可见</strong>。生效规则：</p>
+<ul>
+<li>主题不可见时，该主题下所有材料对非管理员一律不可见，单条材料的四档设置<strong>一律不生效</strong>；</li>
+<li>主题可见时，才按单条材料的可见性设置判断；</li>
+<li>管理员始终可见，以便维护与恢复主题。</li>
+</ul>
+<p>主题级状态在「各主题库材料结构」表的「主题状态」列设置，变更后写审计日志。</p>
+<p>同一主题的全部材料可通过结构表行的「统一设置」按钮批量应用可见性、指定用户与原因；默认仍是合并式更新，主题硬闸门优先。</p>
+<h2 id="2">2. 管理入口</h2>
+<p>管理功能 → 访问控制 → <strong>材料可见性</strong>（<code>/admin/materials</code>）：</p>
+<ol>
+<li><strong>各主题库材料结构</strong>：默认收起，点击标题展开；显示材料数、年份跨度、有附件数、来源数与四档分布；</li>
+<li><strong>材料清单</strong>：全量材料，默认每页 50 条；支持主题、可见性、关键字筛选和「仅看已配置」；</li>
+<li><strong>单份设置</strong>：点击行尾「设置」打开右侧抽屉；</li>
+<li><strong>批量操作</strong>：勾选若干材料后，页面底部出现批量操作条。</li>
+</ol>
+<h2 id="3">3. 设置步骤</h2>
+<h3 id="_2">单份设置</h3>
+<ol>
+<li>在材料清单中定位材料（可用标题/ID 关键字筛选）；</li>
+<li>点击行尾「设置」打开抽屉；</li>
+<li>选择可见性档位：</li>
+<li>选择 <code>restricted</code> 时，在「指定用户」中多选用户；</li>
+<li>选择 <code>hidden</code> 时无需选择用户；</li>
+<li>填写原因/备注；</li>
+<li>点击「保存单份设置」。</li>
+</ol>
+<h3 id="_3">批量设置</h3>
+<ol>
+<li>勾选目标材料（可配合筛选条件全选当前页）；</li>
+<li>在底部操作条选择批量可见性、追加指定用户、填写原因；</li>
+<li>默认<strong>合并式更新</strong>：未选择字段保持原值；指定用户默认追加到原白名单；勾选「覆盖指定用户」后才替换整个白名单；</li>
+<li>点击「应用到所选」。每次变更均写入审计日志。</li>
+</ol>
+<h2 id="4">4. 各入口的表现</h2>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>表现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资料检索</td>
+<td>不可见材料不出现在结果中，计数同步扣减</td>
+</tr>
+<tr>
+<td>材料详情</td>
+<td>非授权用户看到「该材料当前不可见，请联系管理员」</td>
+</tr>
+<tr>
+<td>附件下载</td>
+<td>非授权用户被拒绝，已签名的 URL 同样失效</td>
+</tr>
+<tr>
+<td>LLM 摘要生成</td>
+<td>跳过 <code>hidden</code> 与 <code>restricted</code> 材料，结果计入 <code>invisible_skipped</code></td>
+</tr>
+<tr>
+<td>研究报告引述</td>
+<td>引述文字与链接照常显示；不可见引述旁显示锁图标</td>
+</tr>
+<tr>
+<td>点击引述原文</td>
+<td>按材料可见性判断，非授权用户看到不可见提示</td>
+</tr>
+<tr>
+<td>摘要覆盖看板</td>
+<td>统计仍按归档文档口径，不因可见性改变历史摘要</td>
+</tr>
+<tr>
+<td>事件时间轴</td>
+<td>任一来源材料可见则事件可见；详情来源列表按可见性过滤</td>
+</tr>
+<tr>
+<td>人物索引</td>
+<td>至少关联一个可见事件则人物可见；人物详情只列可见事件</td>
+</tr>
+<tr>
+<td>关系图谱</td>
+<td>两端事件可见且证据来源可见时，节点与边才显示</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5">5. 技术说明</h2>
+<ul>
+<li>可见性元数据保存在 <code>events.sqlite3</code> 的 <code>material_visibility</code> 表（迁移 0012），<strong>不修改原始主题库</strong>，保持归档库只读；</li>
+<li>检索过滤下推到 SQL，不在应用层全量过滤；</li>
+<li>研究报告详情为每条引述返回 <code>material_visible</code> 与 <code>material_visibility</code>，前端据此显示锁图标；</li>
+<li>附件可见性依赖 <code>export/attachments.csv</code> 的 URL→本地文件名映射；未映射的历史附件保持原有访问行为。</li>
+</ul>
+<h2 id="6">6. 注意事项</h2>
+<ol>
+<li>不要将 <code>restricted</code> 当作角色组权限：它只匹配具体用户 ID；</li>
+<li>将材料设为 <code>hidden</code> 不会删除已生成摘要，若需彻底去除摘要需另行重跑或清理；</li>
+<li>批量调整可见性时，建议先 <code>--dry-run</code> 思路验证小样本，再逐份操作；</li>
+<li>每次变更均写入 <code>audit_logs(action=materials)</code>，可通过访问日志追溯。</li>
+</ol></main></body></html>

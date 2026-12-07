@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>说明：主题库正文空白排查与修复</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#12141a; --panel-2:#171a22; --border:#272b36;
+  --text:#e7e9f0; --muted:#9ca3b4; --faint:#6b7280;
+  --accent:#8b95ff; --accent-2:#55d6c2; --accent-3:#f2b866;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+  background:rgba(11,12,16,.85);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.brand{font-weight:650;letter-spacing:.2px;font-size:14px}
+.tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 28px 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px}
+nav.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 14px;font-size:13px}
+nav.toc .toc-title{font-size:12px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:0 0 10px 8px}
+nav.toc ul{list-style:none;margin:0;padding-left:0}
+nav.toc ul ul{padding-left:12px;border-left:1px solid var(--border);margin:4px 0 8px 6px}
+nav.toc li{margin:3px 0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 8px;border-radius:7px;line-height:1.45}
+nav.toc a:hover{color:var(--text);background:var(--panel-2)}
+article{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:38px 44px;box-shadow:var(--shadow);min-width:0}
+h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px;
+   background:linear-gradient(92deg,#ffffff 10%,var(--accent) 62%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);letter-spacing:.2px}
+h2:first-of-type{margin-top:26px}
+h3{font-size:17px;margin:30px 0 12px;color:var(--accent-2)}
+h4{font-size:14px;margin:20px 0 8px;color:var(--accent-3)}
+p{margin:10px 0}
+strong{color:#fff;font-weight:650}
+em{color:var(--accent-3);font-style:normal}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--panel-2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:3px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel-2);color:#fff;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+td strong{color:var(--text)}
+code{background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;color:var(--accent-2)}
+pre{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55}
+pre code{background:none;border:0;padding:0;color:#d7dbe8;font-size:12.5px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+a{color:var(--accent);word-break:break-all}
+footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);font-size:12px}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:24px 16px 60px}
+  nav.toc{position:static;max-height:none}
+  article{padding:26px 20px}
+  h1{font-size:25px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,nav.toc{display:none}
+  .wrap{display:block;padding:0}
+  article{border:0;box-shadow:none;padding:0}
+  h1,h2,h3,h4,strong{color:#111}
+  h1{background:none;-webkit-text-fill-color:#111;color:#111}
+  table,pre{display:table;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <span class="dot"></span><span class="brand">校史经纬 · 详细设计</span>
+  <span class="tag">Jingwei · v1.45</span>
+</div></div>
+<div class="wrap">
+  <nav class="toc"><p class="toc-title">目录</p><div class="toc">
+<ul>
+<li><a href="#_1">主题库正文空白排查与修复说明</a><ul>
+<li><a href="#_2">一、摘要</a></li>
+<li><a href="#_3">二、问题一：派生库正文空白（已修复）</a></li>
+<li><a href="#_4">三、问题二：历史抓取正文漏抽（已修复）</a></li>
+<li><a href="#_5">四、全量排查结果</a></li>
+<li><a href="#_6">五、分类处置口径</a></li>
+<li><a href="#sop">六、团队 SOP</a></li>
+<li><a href="#_7">七、残留与后续</a></li>
+<li><a href="#_8">八、关联文件</a></li>
+<li><a href="#_9">九、扩展：研究报告迁移适配（引用来源与相关件为空）</a></li>
+<li><a href="#2026-12-03">十、报告批量适配与图表内联（2026-12-03 续）</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+  <article><h1 id="_1">主题库正文空白排查与修复说明</h1>
+<blockquote>
+<p><strong>编号</strong>：OPS-20261203-01　｜　<strong>日期</strong>：2026-12-03　｜　<strong>范围</strong>：校史经纬系统全部主题库（14 个库 / 28,280 条）
+<strong>触发</strong>：使用中发现「广东技工教育文献（外部参照·派生库）」检索命中但详情页正文空白。
+<strong>结论</strong>：同型缺陷已全部清零；另发现并修复 663 条历史抓取正文漏抽；残留 13 条双空记录均有明确原因。</p>
+</blockquote>
+<h2 id="_2">一、摘要</h2>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>排查主题库</td>
+<td>14 个（12 校本/历史 + 广东技工教育文献派生库 + 广东省职业技术教研室）</td>
+</tr>
+<tr>
+<td>排查记录总数</td>
+<td>28,280 条</td>
+</tr>
+<tr>
+<td>A 类（空 HTML 有文本，详情必空白）</td>
+<td>修复前 911 条（全部为派生库），修复后 <strong>0</strong></td>
+</tr>
+<tr>
+<td>派生库正文修复</td>
+<td>911 条重建 <code>content_html</code></td>
+</tr>
+<tr>
+<td>历史抓取正文漏抽</td>
+<td>发现 663 条，补抽成功 663 条（其中 34 条纯图片页写说明性文字）</td>
+</tr>
+<tr>
+<td>残留双空记录</td>
+<td>13 条：404 死链 11 条、无正文 2 条（均为图片/附件型页面）</td>
+</tr>
+<tr>
+<td>现状</td>
+<td>全库 A 类 = 0，详情页无系统性空白</td>
+</tr>
+</tbody>
+</table>
+<p>两个问题<strong>根因不同</strong>，彼此独立：一个是派生库生成时字段没填，一个是历史抓取的正文抽取规则只认旧版页面模板。</p>
+<h2 id="_3">二、问题一：派生库正文空白（已修复）</h2>
+<p><strong>现象</strong>：检索「陈韵辉」等关键词能命中「广东技工教育文献」条目，点开详情「正文」区域完全空白。</p>
+<p><strong>根因</strong>：系统详情页前端渲染 <code>body_html</code>，后端只由 <code>content_html</code> 生成（<code>archive.py</code> 的 <code>get_article</code> → <code>rewrite_body</code>），<code>content_text</code> 仅用于 FTS 检索。派生库生成脚本初版把结构化信息全部写进了 <code>content_text</code>，<code>content_html</code> 写的是空串。</p>
+<p><strong>修复</strong>：<code>.workbuddy/build_gd_tech_theme_db.py</code> 新增 <code>text_to_html()</code>，把「字段：值；字段：值」扁平文本按「；」拆段、逐段 HTML 转义后写入 <code>content_html</code>；重建派生库 911 条，空正文记录 0。</p>
+<p><strong>验证</strong>：详情接口 <code>body_html</code> 返回完整字段段落；同步结果 <code>unchanged=911</code>（正文为请求时实时读取主题库，无需重新入库）。</p>
+<h2 id="_4">三、问题二：历史抓取正文漏抽（已修复）</h2>
+<p><strong>现象</strong>：校园信息等主题中部分记录 <code>content_html</code> 与 <code>content_text</code> 双空，详情页空白，FTS 也搜不到。</p>
+<p><strong>根因</strong>：抓取脚本的正文规则为
+<code>&lt;div class="article-con"&gt;…&lt;/div&gt;&lt;div&gt;&lt;div class="publisher"&gt;</code>，
+只识别 2019 年前后的旧版页面模板。学校新站（10.0.0.43 CMS）后续模板改为
+<code>&lt;div class="info-con"&gt; → &lt;div class="message"&gt;正文&lt;/div&gt;</code>，
+规则匹配失败，正文落空；但 HTTP 状态 200、无 error、无附件，所以历次巡检没有被判为异常。</p>
+<p><strong>影响面</strong>：663 条（校园信息 659、校企合作 3、培训鉴定 1），全部发布于 2019 年前后。</p>
+<p><strong>修复</strong>：新增 <code>.workbuddy/repair_theme_body_from_raw.py</code>——不重新联网，直接读既有 <code>raw/detail/*.html</code>：
+1. 按 class 名（<code>message</code> / <code>article-con</code> / <code>content-inner</code> / <code>center-content</code>）定位正文容器，再做 <strong>div 深度平衡扫描</strong>取完整内部 HTML（避免非贪婪正则被嵌套 div 截断）；
+2. 用与抓取脚本一致的 <code>html_to_text()</code> 生成 <code>content_text</code>，同步重算 <code>content_sha256</code>；
+3. 纯图片正文（5 条）不伪造内容，写入可核验的说明文字「[正文为图片，共 N 张，原始页面：…]」；
+4. 逐条重建 <code>announcements_fts</code> 索引行（该表为独立表、无触发器，必须手工同步）；
+5. 写库前自动备份为 <code>*.bak_bodyfix</code>。</p>
+<p><strong>执行结果</strong>：</p>
+<pre><code>[培训鉴定] pxjd.sqlite3: 候选 1，补抽 1，新增正文 198 字
+[校企合作] xqhz.sqlite3: 候选 3，补抽 3，新增正文 1,787 字
+[校园信息] xyxx.sqlite3: 候选 661，补抽 659（34 条纯图片标注），新增正文 321,045 字
+[校园信息旧系统] xyxx_old.sqlite3: 候选 2，补抽 0（均为 404 页）
+合计补抽 663 条，新增正文 323,030 字
+</code></pre>
+<p><strong>验证</strong>：详情接口「校园信息 / 3472」正文 1,214 字（HTML 6,778 字符）；FTS 检索「领导力」6 条命中、「学生管理中心」276→334 条；同步结果 校园信息 changed=591、校企合作 changed=3、培训鉴定 changed=1（校园信息另有 68 条首轮抽取已正确、内容未变）。</p>
+<p><strong>抽取质量修正</strong>：首轮实现用「class 含 message」匹配容器，误命中整页外壳 <code>class="message-box"</code>，导致 591 条校园信息与 3 条校企合作、1 条培训鉴定正文混入导航、页头、页脚（正文虚高至约 47.8 万字）。已改为 <strong>class 属性按空格分词精确匹配</strong>（<code>message</code> ≠ <code>message-box</code>），增加外壳识别守卫，全量重抽后污染清零，正文总量修正为 32.3 万字。此坑写入脚本注释，避免复用者重犯。</p>
+<h2 id="_5">四、全量排查结果</h2>
+<p>体检口径：<code>A</code> = 空 HTML 有文本（详情空白风险）；<code>B</code> = 有 HTML 空文本（FTS 漏检风险）；<code>C</code> = 双空（多为死链/纯图片）。</p>
+<table>
+<thead>
+<tr>
+<th>主题</th>
+<th>库</th>
+<th style="text-align: right;">总数</th>
+<th style="text-align: right;">A</th>
+<th style="text-align: right;">B</th>
+<th style="text-align: right;">C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>党建工作</td>
+<td>djgz.sqlite3</td>
+<td style="text-align: right;">255</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>历史重要资料</td>
+<td>lszy.sqlite3</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>培训鉴定</td>
+<td>pxjd.sqlite3</td>
+<td style="text-align: right;">1,256</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>学院新闻</td>
+<td>xyxw.sqlite3</td>
+<td style="text-align: right;">2,147</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>广东技工教育文献（派生库）</td>
+<td>gd_tech.sqlite3</td>
+<td style="text-align: right;">911</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>广东省职业技术教研室</td>
+<td>gd_jys.sqlite3</td>
+<td style="text-align: right;">94</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>教务信息</td>
+<td>jwxx.sqlite3</td>
+<td style="text-align: right;">1,592</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>教研科研</td>
+<td>jyky.sqlite3</td>
+<td style="text-align: right;">508</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>校企合作</td>
+<td>xqhz.sqlite3</td>
+<td style="text-align: right;">150</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>校务公告</td>
+<td>xwgg.sqlite3</td>
+<td style="text-align: right;">1,113</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>校务公开</td>
+<td>xwgk.sqlite3</td>
+<td style="text-align: right;">333</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>校园信息</td>
+<td>xyxx.sqlite3</td>
+<td style="text-align: right;">4,129</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>校园信息旧系统</td>
+<td>xyxx_old.sqlite3</td>
+<td style="text-align: right;">15,463</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>校园文化</td>
+<td>xywh.sqlite3</td>
+<td style="text-align: right;">311</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td>—</td>
+<td style="text-align: right;"><strong>28,280</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+<td style="text-align: right;"><strong>4</strong></td>
+<td style="text-align: right;"><strong>13</strong></td>
+</tr>
+</tbody>
+</table>
+<p>（派生库 911 条 A 类问题已在本轮修复，表中为修复后状态。）</p>
+<h2 id="_6">五、分类处置口径</h2>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>判定</th>
+<th>影响</th>
+<th>处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 空 HTML 有文本</td>
+<td><code>content_html</code> 空、<code>content_text</code> 非空</td>
+<td>详情页空白，检索正常</td>
+<td>必须修复：补 <code>content_html</code>（派生库走生成脚本，归档库走补抽脚本）</td>
+</tr>
+<tr>
+<td>B 有 HTML 空文本</td>
+<td><code>content_html</code> 非空、<code>content_text</code> 空</td>
+<td>详情正常，全文检索漏检</td>
+<td>低优先；校园文化 4 条均为视频/歌曲页，正文即媒体嵌入，可按标题检索</td>
+</tr>
+<tr>
+<td>C 双空</td>
+<td>两者皆空</td>
+<td>详情空白、检索不可见</td>
+<td>逐条判读：404 死链（保留记录与 error 字段）、纯图片、附件型页面</td>
+</tr>
+<tr>
+<td>D 正常</td>
+<td>两者均有</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sop">六、团队 SOP</h2>
+<p>任何<strong>新增主题、重抓主题、重建派生库</strong>之后，按顺序执行三条命令即可闭环：</p>
+<pre><code class="language-bash"># 1) 体检：A 类非 0 会以退出码 1 告警
+python .workbuddy/check_theme_body.py --detail
+
+# 2) 补抽：从既有 raw HTML 修复双空记录（默认试运行，确认后加 --apply）
+python .workbuddy/repair_theme_body_from_raw.py
+python .workbuddy/repair_theme_body_from_raw.py --apply
+
+# 3) 同步：让知识库事件与检索索引对齐（服务运行中，需 admin 登录）
+#    POST /api/v1/sync/run  {&quot;themes&quot;: [&quot;校园信息&quot;, ...]}
+</code></pre>
+<p>派生库重建另加一步：<code>python .workbuddy/build_gd_tech_theme_db.py</code>（内含键唯一性自检），再执行同步。</p>
+<p><strong>注意</strong>：<code>announcements_fts</code> 是独立 FTS5 表、无触发器，任何手工改正文的脚本都必须逐条重建索引行，否则「详情有正文、检索搜不到」。</p>
+<h2 id="_7">七、残留与后续</h2>
+<ol>
+<li><strong>C 类 13 条</strong>：404 死链 11 条（<code>error</code> 字段已记录 HTTP 404，属证据保全，不删除）、校园信息 2 条无正文页面（图片/附件型，无文字可抽）。</li>
+<li><strong>B 类 4 条</strong>：校园文化《2007校园歌手大赛——十大金曲》等视频页，正文为媒体嵌入，详情正常显示，检索依赖标题，暂不处理。</li>
+<li><strong>抓取脚本未改</strong>：7 个归档抓取脚本（<code>crawl_*.py</code>）共用同一旧模板正则，归档已定型不重抓；如未来重抓同源站点，按第六节 SOP 执行补抽即可，无需修改脚本。</li>
+<li><strong>巡检建议</strong>：将体检脚本纳入每次抓取/重建后的固定动作；A 类 &gt; 0 即视为阻断项。</li>
+</ol>
+<h2 id="_8">八、关联文件</h2>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.workbuddy/check_theme_body.py</code></td>
+<td>全主题正文体检（A/B/C/D 分类，A&gt;0 退出码 1）</td>
+</tr>
+<tr>
+<td><code>.workbuddy/repair_theme_body_from_raw.py</code></td>
+<td>从 raw HTML 补抽正文，含平衡扫描、纯图片标注、FTS 同步、自动备份</td>
+</tr>
+<tr>
+<td><code>.workbuddy/build_gd_tech_theme_db.py</code></td>
+<td>派生库生成（<code>text_to_html()</code> 保证 <code>content_html</code> 非空）</td>
+</tr>
+<tr>
+<td><code>system/backend/app/repositories/archive.py</code></td>
+<td><code>get_article()</code> 以 <code>content_html</code> 生成 <code>body_html</code>（空白问题的展示侧成因）</td>
+</tr>
+<tr>
+<td><code>&lt;ARCHIVE_ROOT&gt;/校史档案/&lt;主题&gt;/db/*.sqlite3.bak_bodyfix</code></td>
+<td>本次补抽前的库备份</td>
+</tr>
+<tr>
+<td><code>system/docs/详细设计说明书.md</code> 18.57 节</td>
+<td>派生库设计与正文渲染约定的正式记录</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_9">九、扩展：研究报告迁移适配（引用来源与相关件为空）</h2>
+<p>同日排查发现另一类「空」：迁移新增的研究报告详情页<strong>引用来源 0、相关件 0</strong>（如「广东省职业技术教研室技工教育指导脉络研究」）。这与正文体检无关，是<strong>两套编排约定迁移时未适配</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>系统约定</th>
+<th>迁移报告常见偏差</th>
+<th>适配动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>引用来源</td>
+<td><code>parse_citations()</code> 只认正文里 <code>- [A1](url)</code> 行，按 <code>source_url</code> 精确回链归档</td>
+<td>正文用反引号路径（<code>export/...</code>）引用，正则不匹配</td>
+<td>正文末尾追加「引用来源」章节，用稳定键（如 <code>gdjys://leaders/A01</code>）作链接；meta 增补 <code>citations</code> extras</td>
+</tr>
+<tr>
+<td>相关件</td>
+<td><code>POST /admin/reports/register</code> 不处理 artifacts，须逐条调 <code>POST /admin/research/reports/{slug}/artifacts</code> 登记</td>
+<td>meta 里的 <code>related</code> 字段系统不读</td>
+<td>按产物逐条登记（图表/事件表/目录/分析报告），<code>version_id</code> 绑定正式版</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三个易踩的坑</strong>：
+1. 重注册会 <code>upsert_category(sort_order=100)</code> 覆盖分类排序，注册后须复核并恢复。
+2. 重注册生成新版本（draft），<code>official_version_id</code> 仍指旧版；须调 <code>POST .../versions/{id}/official</code> 切换正式版，否则详情按正式版过滤看不到新内容。
+3. 相关件的 <code>version_id</code> 必须迁到新正式版，否则 artifacts 详情仍为 0。</p>
+<p><strong>本次验收</strong>：13 条引用全部回链派生主题库、9 项相关件全部可浏览（view/preview 均 200），首版正文六章未改动。详见 <code>system/docs/详细设计说明书.md</code> 18.59 节。</p>
+<h2 id="2026-12-03">十、报告批量适配与图表内联（2026-12-03 续）</h2>
+<p>第九节的适配模式已批量推广：</p>
+<table>
+<thead>
+<tr>
+<th>报告</th>
+<th style="text-align: right;">引用来源</th>
+<th style="text-align: right;">相关件</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>广东职业教育权威源调查研究</td>
+<td style="text-align: right;">+23</td>
+<td style="text-align: right;">2</td>
+<td>来源表自动转换</td>
+</tr>
+<tr>
+<td>广东技工教育20年发展历程链条</td>
+<td style="text-align: right;">+23</td>
+<td style="text-align: right;">2</td>
+<td>来源表自动转换</td>
+</tr>
+<tr>
+<td>1976-2026 五十年脉络</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td>来源为叙述性政策清单，无 URL，不编造</td>
+</tr>
+<tr>
+<td>校史研究方法论</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td>元信息文档，来源已在附录表列明</td>
+</tr>
+<tr>
+<td>学校建设与管理重要事件研究</td>
+<td style="text-align: right;">48（原有）</td>
+<td style="text-align: right;">2</td>
+<td>仅补相关件</td>
+</tr>
+<tr>
+<td>学校部门与领导任职演变</td>
+<td style="text-align: right;">27（原有）</td>
+<td style="text-align: right;">2</td>
+<td>仅补相关件</td>
+</tr>
+</tbody>
+</table>
+<p>工具：<code>.workbuddy/adapt_reports_citations.py</code>（来源表转引用行）、<code>.workbuddy/adapt_reports_artifacts.py</code>（清单登记相关件）。</p>
+<p><strong>新增展示能力</strong>：
+- <strong>SVG 图表正文内联</strong>：正文里的 <code>export/*.svg</code> 引用被重写为 <code>/artifacts/{id}/inline-image</code>；该端点服务端清洗 SVG（去 script/事件属性/外链）后以 inline 返回，走原有三级鉴权。报告里的 4 张图表现在直接在正文显示，不必下载。
+- <strong>Markdown 相关件渲染</strong>：预览弹窗对 <code>.md</code> 用 Markdown 渲染（表格、标题、列表正常显示），其余文本仍按原文展示。</p>
+<p><strong>验证</strong>：前端 build 通过、后端 154 项测试全部通过、SVG 内联与 MD 预览端点均 HTTP 200。详见详细设计说明书 18.60 节。</p></article>
+</div>
+<footer>本次为配置与数据变更，不涉及归档原始库；路径均以 &lt;ARCHIVE_ROOT&gt; 或相对锚点表示。</footer>
+</body>
+</html>

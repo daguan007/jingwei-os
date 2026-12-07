@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校史经纬（Jingwei）部署与启动指南</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#12141a; --panel-2:#171a22; --border:#272b36;
+  --text:#e7e9f0; --muted:#9ca3b4; --faint:#6b7280;
+  --accent:#8b95ff; --accent-2:#55d6c2; --accent-3:#f2b866;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+.topbar{
+  position:sticky; top:0; z-index:20; backdrop-filter:blur(14px);
+  background:rgba(11,12,16,.85); border-bottom:1px solid var(--border);
+}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.brand{font-weight:650;letter-spacing:.2px;font-size:14px}
+.tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 28px 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px}
+nav.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 14px;font-size:13px}
+nav.toc .toc-title{font-size:12px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:0 0 10px 8px}
+nav.toc ul{list-style:none;margin:0;padding-left:0}
+nav.toc ul ul{padding-left:12px;border-left:1px solid var(--border);margin:4px 0 8px 6px}
+nav.toc li{margin:3px 0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 8px;border-radius:7px;line-height:1.45}
+nav.toc a:hover{color:var(--text);background:var(--panel-2)}
+article{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:38px 44px;box-shadow:var(--shadow);min-width:0}
+h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px;
+   background:linear-gradient(92deg,#ffffff 10%,var(--accent) 62%,var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);letter-spacing:.2px}
+h2:first-of-type{margin-top:26px}
+h3{font-size:17px;margin:30px 0 12px;color:var(--accent-2)}
+h4{font-size:14px;margin:20px 0 8px;color:var(--accent-3)}
+p{margin:10px 0}
+strong{color:#fff;font-weight:650}
+em{color:var(--accent-3);font-style:normal}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--panel-2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:3px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel-2);color:#fff;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+td strong{color:var(--text)}
+code{background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;color:var(--accent-2)}
+pre{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;overflow-x:auto;margin:16px 0}
+pre code{background:none;border:0;padding:0;color:var(--text);font-size:12.5px;line-height:1.65}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+a{color:var(--accent)}
+footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);font-size:12px}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:24px 16px 60px}
+  nav.toc{position:static;max-height:none}
+  article{padding:26px 20px}
+  h1{font-size:25px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,nav.toc{display:none}
+  .wrap{display:block;padding:0}
+  article{border:0;box-shadow:none;padding:0}
+  h1,h2,h3,h4,strong{color:#111}
+  h1{background:none;-webkit-text-fill-color:#111;color:#111}
+  table{display:table;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <span class="dot"></span><span class="brand">校史经纬 · 部署与启动指南</span>
+  <span class="tag">单机部署 · uvicorn · 多进程</span>
+</div></div>
+<div class="wrap">
+  <nav class="toc"><p class="toc-title">目录</p><div class="toc">
+<ul>
+<li><a href="#jingwei">校史经纬（Jingwei）部署与启动指南</a><ul>
+<li><a href="#_1">一、部署前确认</a></li>
+<li><a href="#_2">二、标准单机部署</a><ul>
+<li><a href="#21">2.1 创建虚拟环境并安装依赖</a></li>
+<li><a href="#22-systemenv">2.2 配置 system/.env</a></li>
+<li><a href="#23">2.3 初始化数据库与管理员</a></li>
+<li><a href="#24">2.4 构建前端</a></li>
+<li><a href="#25">2.5 首次启动与验证</a></li>
+</ul>
+</li>
+<li><a href="#_3">三、启动方式全解</a><ul>
+<li><a href="#31-a">3.1 方式 A：项目脚本启动（推荐日常使用）</a></li>
+<li><a href="#32-buvicorn-cli-a">3.2 方式 B：uvicorn CLI 单进程启动（等价于 A，可直接调参）</a></li>
+<li><a href="#33-cuvicorn">3.3 方式 C：uvicorn 的并发模型——“多线程”到底是什么</a></li>
+<li><a href="#34-duvicorn-workers-n">3.4 方式 D：uvicorn 多进程启动（--workers N）</a></li>
+<li><a href="#35-e">3.5 方式 E：后台常驻服务</a></li>
+<li><a href="#36-fnginx">3.6 方式 F：Nginx 反向代理（可选）</a></li>
+</ul>
+</li>
+<li><a href="#uvicorn">四、uvicorn 启动参数速查</a></li>
+<li><a href="#_4">五、验证与停止</a><ul>
+<li><a href="#51">5.1 启动后检查清单</a></li>
+<li><a href="#52">5.2 停止服务</a></li>
+</ul>
+</li>
+<li><a href="#_5">六、升级与维护流程</a></li>
+<li><a href="#_6">七、故障排查</a></li>
+<li><a href="#windows-git-bash">八、命令速查（Windows / Git Bash）</a></li>
+<li><a href="#_7">公共反馈账号</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+  <article><h1 id="jingwei">校史经纬（Jingwei）部署与启动指南</h1>
+<blockquote>
+<p><strong>适用版本</strong>：校史经纬 v1.10；本机验证环境 Python 3.13.14 / uvicorn 0.55.0 / Windows
+<strong>最后更新</strong>：2026-11-29
+<strong>配套文档</strong>：功能使用见 <code>使用手册.md</code>；架构与配置原理见 <code>详细设计说明书.md</code>
+<strong>默认地址</strong>：<code>http://127.0.0.1:8766</code></p>
+</blockquote>
+<hr />
+<h2 id="_1">一、部署前确认</h2>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python</td>
+<td>3.13.x，使用项目独立虚拟环境 <code>.venv</code>，不要污染系统 Python</td>
+</tr>
+<tr>
+<td>端口</td>
+<td>默认 <code>8766</code>；确认未被占用；浏览器应急入口 <code>8765</code> 与此无关</td>
+</tr>
+<tr>
+<td>磁盘</td>
+<td>事件库约 100 MB；原始主题库按既有归档规模准备；本地模型约 1 GB 以上</td>
+</tr>
+<tr>
+<td>原始资料</td>
+<td><code>&lt;校史研究根目录&gt;/</code> 下各主题目录保持原样，系统只读，不写入</td>
+</tr>
+<tr>
+<td>配置</td>
+<td><code>system/.env</code> 已复制模板并修改密钥；<code>JWT_SECRET</code> 至少 32 字符</td>
+</tr>
+<tr>
+<td>进程约定</td>
+<td>浏览服务 <code>browser</code> 按运维要求保持停止；摘要脚本等长任务不要随意终止</td>
+</tr>
+</tbody>
+</table>
+<p>部署拓扑（默认单机单进程）：</p>
+<pre><code class="language-text">浏览器 ──HTTP──&gt; uvicorn（127.0.0.1:8766）
+                    │
+                    ├── FastAPI 应用 app.main:app
+                    ├── backend/.venv（依赖隔离）
+                    ├── frontend/dist（前端静态资源，由后端托管）
+                    ├── data/knowledge/events.sqlite3（唯一可写库）
+                    └── &lt;校史研究根目录&gt;/&lt;主题&gt;/db/*.sqlite3（只读归档）
+</code></pre>
+<hr />
+<h2 id="_2">二、标准单机部署</h2>
+<h3 id="21">2.1 创建虚拟环境并安装依赖</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/backend
+
+# 若 .venv 已存在可跳过
+C:/Users/cmd/.workbuddy/binaries/python/versions/3.13.12/python.exe -m venv .venv
+
+.venv/Scripts/python.exe -m pip install --upgrade pip
+.venv/Scripts/python.exe -m pip install -r requirements/core.txt -r requirements/dev.txt
+</code></pre>
+<h3 id="22-systemenv">2.2 配置 system/.env</h3>
+<pre><code class="language-bash">cp ../.env.example ../.env
+</code></pre>
+<p><strong>必须修改</strong>的项：</p>
+<pre><code class="language-dotenv">JWT_SECRET=&lt;至少 32 字符的随机字符串&gt;
+INITIAL_ADMIN_PASSWORD=&lt;强密码&gt;
+ARCHIVE_ROOT=&lt;校史研究根目录&gt;
+KNOWLEDGE_DB=data/knowledge/events.sqlite3
+</code></pre>
+<p>可选调整：<code>APP_HOST</code>、<code>APP_PORT</code>、<code>SCHEDULER_ENABLED</code>（默认 <code>false</code>）、<code>LLM_IDLE_UNLOAD_SECONDS</code>（默认 <code>600</code>）、<code>RESEARCH_DIRS</code>。完整配置表见 <code>使用手册.md</code> 第三章。</p>
+<blockquote>
+<p>配置由 <code>app/config.py::get_settings()</code> 在进程启动时加载并缓存。<strong>修改 <code>.env</code> 后必须重启服务</strong>。命令行参数（如 <code>--port</code>）优先级高于 <code>.env</code>。</p>
+</blockquote>
+<h3 id="23">2.3 初始化数据库与管理员</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/backend
+.venv/Scripts/python.exe scripts/init_db.py --admin-password '&lt;强密码&gt;'
+</code></pre>
+<p>该脚本执行 Alembic 迁移到 <code>head</code>，并在 <code>users</code> 表不存在 <code>admin</code> 时创建管理员。<strong>执行迁移/初始化前先停止正在运行的服务与摘要脚本</strong>，避免 SQLite 写锁或 <code>unable to open database file</code>。</p>
+<h3 id="24">2.4 构建前端</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/frontend
+npm install
+npm run build
+</code></pre>
+<p>产物位于 <code>frontend/dist/</code>，由后端直接托管。若未构建，访问 <code>/</code> 会跳转到 <code>/docs</code>（OpenAPI 文档），页面不可用。</p>
+<h3 id="25">2.5 首次启动与验证</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/backend
+.venv/Scripts/python.exe scripts/serve.py
+</code></pre>
+<p>另开终端验证：</p>
+<pre><code class="language-bash">curl -s http://127.0.0.1:8766/api/v1/health
+curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8766/
+curl -s http://127.0.0.1:8766/api/v1/features
+</code></pre>
+<p>返回 JSON 中 <code>code=0</code>，首页状态码 <code>200</code>，即部署成功。浏览器打开 <code>http://127.0.0.1:8766/login</code> 使用 <code>admin</code> 登录。</p>
+<hr />
+<h2 id="_3">三、启动方式全解</h2>
+<h3 id="31-a">3.1 方式 A：项目脚本启动（推荐日常使用）</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/backend
+.venv/Scripts/python.exe scripts/serve.py
+</code></pre>
+<p><code>serve.py</code> 内部调用：</p>
+<pre><code class="language-python">uvicorn.run(
+    &quot;app.main:app&quot;,
+    host=settings.app_host,      # 127.0.0.1
+    port=settings.app_port,      # 8766
+    reload=False,
+    log_level=&quot;info&quot;,
+)
+</code></pre>
+<p>特点：参数与 <code>.env</code> 一致、启动最简单、单进程、适合当前版本。<strong>没有 <code>--workers</code>，因此是单 worker 模式。</strong></p>
+<h3 id="32-buvicorn-cli-a">3.2 方式 B：uvicorn CLI 单进程启动（等价于 A，可直接调参）</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/backend
+
+# 基础等价命令
+.venv/Scripts/python.exe -m uvicorn app.main:app \
+  --host 127.0.0.1 --port 8766 --workers 1 --log-level info
+
+# 带并发与超时参数
+.venv/Scripts/python.exe -m uvicorn app.main:app \
+  --host 127.0.0.1 --port 8766 --workers 1 \
+  --loop asyncio --limit-concurrency 200 --timeout-keep-alive 5 \
+  --log-level info
+</code></pre>
+<blockquote>
+<p>推荐使用 <code>python -m uvicorn</code>，无需先激活虚拟环境，也不会因 PATH 问题调用到系统 uvicorn。
+<code>--reload</code> 仅适合开发调试，<strong>不能与 <code>--workers &gt; 1</code> 同时使用</strong>。</p>
+</blockquote>
+<h3 id="33-cuvicorn">3.3 方式 C：uvicorn 的并发模型——“多线程”到底是什么</h3>
+<p>uvicorn <strong>没有“多线程 worker”参数</strong>。它的 <code>--workers</code> 是<strong>多进程</strong>。单进程内的并发来自两层：</p>
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>机制</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>异步并发</td>
+<td>事件循环（asyncio）</td>
+<td><code>async def</code> 端点在事件循环上并发执行，I/O 不阻塞</td>
+</tr>
+<tr>
+<td>线程池</td>
+<td>AnyIO 线程池</td>
+<td>同步 <code>def</code> 端点（如 browser 兼容层的检索/详情）由线程池执行，默认上限约 40 个线程</td>
+</tr>
+<tr>
+<td>多进程</td>
+<td><code>--workers N</code></td>
+<td>启动 N 个独立进程，各有一套事件循环、线程池和进程内状态</td>
+</tr>
+</tbody>
+</table>
+<p>因此：</p>
+<ul>
+<li>若目标是“异步并发 + 同步接口不阻塞事件循环”：<strong>单 worker 已具备多线程能力</strong>，用方式 A/B 即可。</li>
+<li>若目标是“利用多核 CPU 提升吞吐”：使用方式 D（<code>--workers N</code>），但必须先处理下文的进程内状态限制。</li>
+</ul>
+<h3 id="34-duvicorn-workers-n">3.4 方式 D：uvicorn 多进程启动（<code>--workers N</code>）</h3>
+<pre><code class="language-bash">cd &lt;校史研究根目录&gt;/system/backend
+
+# 4 个 worker 进程（仅在完成配套改造后使用）
+.venv/Scripts/python.exe -m uvicorn app.main:app \
+  --host 127.0.0.1 --port 8766 --workers 4 --log-level info
+</code></pre>
+<p>Windows 注意事项：</p>
+<ul>
+<li>多 worker 由 uvicorn 通过 <code>multiprocessing</code> 启动，Windows 下使用 spawn 方式；<strong>请通过命令行启动</strong>，不要在脚本中直接 <code>uvicorn.run(..., workers=4)</code>。若必须在脚本中调用，务必放在 <code>if __name__ == "__main__":</code> 保护内。</li>
+<li>worker 数不要超过 CPU 逻辑核数；每个 worker 都会独立加载应用与模型缓存，内存约按 N 倍增长。</li>
+<li>本机为 Windows，多 worker 的稳定性不如 Linux；如无明确多核需求，建议保持 <code>--workers 1</code>。</li>
+</ul>
+<p><strong>关键限制（当前版本不建议直接开多 worker）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>限制</th>
+<th>原因</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后台任务状态不共享</td>
+<td><code>JobManager</code> 把 <code>run_id</code>、状态、取消标志保存在<strong>进程内</strong>，不持久化</td>
+<td>提交任务的 worker 与轮询请求的 worker 不同 → 报「任务不存在」；取消也可能失效</td>
+</tr>
+<tr>
+<td>单飞锁不跨进程</td>
+<td>同步/生成互斥锁是进程内 <code>asyncio.Lock</code></td>
+<td>多 worker 可能同时执行同步或摘要，争抢 SQLite 写锁</td>
+</tr>
+<tr>
+<td>定时任务重复执行</td>
+<td><code>SCHEDULER_ENABLED=true</code> 时每个 worker 的 lifespan 都注册 APScheduler</td>
+<td>每天同步/清理被执行 N 次</td>
+</tr>
+<tr>
+<td>模型缓存按进程独立</td>
+<td><code>LLMService._MODEL_CACHE</code> 是类级但<strong>进程内</strong>缓存</td>
+<td>每个 worker 各自加载约 2.2 GB 权重；4 worker 约 8.8 GB</td>
+</tr>
+<tr>
+<td>功能开关缓存不一致</td>
+<td><code>FeatureService</code> 有进程内 TTL 缓存</td>
+<td>管理页改开关后，其他 worker 可能短暂读到旧值</td>
+</tr>
+<tr>
+<td>启动清理互相影响</td>
+<td>每个 worker 启动时执行 <code>job_manager.interrupt_pending()</code></td>
+<td>未完成的任务状态可能被其他 worker 重置</td>
+</tr>
+<tr>
+<td>SQLite 写并发</td>
+<td>WAL 允许多读单写</td>
+<td>写密集任务仍会串行，多 worker 不提升写入吞吐</td>
+</tr>
+</tbody>
+</table>
+<p><strong>多 worker 启用前的配套要求</strong>（建议全部满足）：</p>
+<ol>
+<li><code>SCHEDULER_ENABLED=false</code>（默认已关闭），定时同步改为外部调度器调用 <code>POST /api/v1/sync/run</code>。</li>
+<li>关闭或外置本地模型摘要：优先用 Ollama / DeepSeek 外部后端；本地 Qwen 只在<strong>独立单 worker 服务</strong>或独立脚本中使用。</li>
+<li>将 <code>JobManager</code> 的任务状态与锁外置到数据库或 Redis，或给任务轮询做进程黏性（当前无黏性机制）。</li>
+<li>功能开关与研究报告注册表改为共享缓存或缩短 TTL，并在管理端变更后主动刷新全部 worker。</li>
+<li>内存按 <code>worker 数 × 单 worker 常驻内存</code> 评估，必要时调小 <code>LLM_IDLE_UNLOAD_SECONDS</code>。</li>
+<li>先在预发布环境验证同步、生成、取消、功能开关等全链路，再上生产。</li>
+</ol>
+<h3 id="35-e">3.5 方式 E：后台常驻服务</h3>
+<p><strong>Windows（NSSM，推荐）</strong></p>
+<pre><code class="language-bat">nssm install jingwei &quot;H:\校史研究\system\backend\.venv\Scripts\python.exe&quot;
+nssm set jingwei AppParameters &quot;-m uvicorn app.main:app --host 127.0.0.1 --port 8766 --workers 1 --log-level info&quot;
+nssm set jingwei AppDirectory &quot;H:\校史研究\system\backend&quot;
+nssm set jingwei AppStdout &quot;H:\校史研究\system\data\logs\jingwei-stdout.log&quot;
+nssm set jingwei AppStderr &quot;H:\校史研究\system\data\logs\jingwei-stderr.log&quot;
+nssm start jingwei
+
+nssm stop jingwei
+nssm restart jingwei
+nssm remove jingwei confirm
+</code></pre>
+<p><strong>Linux（systemd）</strong>：根据实际安装路径修改 <code>/opt/jingwei</code>。</p>
+<pre><code class="language-ini">[Unit]
+Description=Jingwei School History System
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jingwei
+Group=jingwei
+WorkingDirectory=/opt/jingwei/system/backend
+Environment=PYTHONPATH=/opt/jingwei/system/backend
+ExecStart=/opt/jingwei/system/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8766 --workers 1 --log-level info
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-bash">sudo systemctl daemon-reload
+sudo systemctl enable --now jingwei
+sudo systemctl status jingwei
+sudo journalctl -u jingwei -f
+sudo systemctl stop jingwei
+</code></pre>
+<h3 id="36-fnginx">3.6 方式 F：Nginx 反向代理（可选）</h3>
+<pre><code class="language-nginx">server {
+    listen 80;
+    server_name localhost;
+
+    location / {
+        proxy_pass http://127.0.0.1:8766;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+}
+</code></pre>
+<p>代理后 uvicorn 启动时加：</p>
+<pre><code class="language-bash">--proxy-headers --forwarded-allow-ips 127.0.0.1
+</code></pre>
+<p>否则审计日志中的 <code>request.client.host</code> 会记录为代理地址。登录 Cookie 为 <code>SameSite=Lax</code>，跨域部署时需确保前端与接口同域或正确配置 Cookie 域。</p>
+<hr />
+<h2 id="uvicorn">四、uvicorn 启动参数速查</h2>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>建议值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--host</code></td>
+<td><code>127.0.0.1</code></td>
+<td>本地部署只监听回环；外网访问请配合反向代理</td>
+</tr>
+<tr>
+<td><code>--port</code></td>
+<td><code>8766</code></td>
+<td>与 <code>APP_PORT</code> 保持一致</td>
+</tr>
+<tr>
+<td><code>--workers</code></td>
+<td><code>1</code></td>
+<td>多进程数；当前版本默认且推荐 1</td>
+</tr>
+<tr>
+<td><code>--loop</code></td>
+<td><code>auto</code> / <code>asyncio</code></td>
+<td>Windows 用 <code>asyncio</code>；Linux 可装 <code>uvloop</code> 提升性能</td>
+</tr>
+<tr>
+<td><code>--limit-concurrency</code></td>
+<td><code>100</code>–<code>300</code></td>
+<td>限制并发连接/任务数，避免瞬时压垮 SQLite</td>
+</tr>
+<tr>
+<td><code>--timeout-keep-alive</code></td>
+<td><code>5</code></td>
+<td>空闲长连接超时</td>
+</tr>
+<tr>
+<td><code>--log-level</code></td>
+<td><code>info</code></td>
+<td>生产可用 <code>warning</code></td>
+</tr>
+<tr>
+<td><code>--proxy-headers</code></td>
+<td>代理场景开启</td>
+<td>配合 <code>--forwarded-allow-ips</code> 使用</td>
+</tr>
+<tr>
+<td><code>--reload</code></td>
+<td>仅开发</td>
+<td>不能与多 worker 同用</td>
+</tr>
+<tr>
+<td><code>--access-log</code></td>
+<td>按需</td>
+<td>默认开启访问日志；高流量可关闭</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_4">五、验证与停止</h2>
+<h3 id="51">5.1 启动后检查清单</h3>
+<pre><code class="language-bash"># 1. 健康检查
+curl -s http://127.0.0.1:8766/api/v1/health
+
+# 2. 首页（前端构建成功时返回 HTML）
+curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8766/
+
+# 3. 模块清单（匿名仅可见公开模块）
+curl -s http://127.0.0.1:8766/api/v1/features
+
+# 4. 公开附件（任选一个已归档文件）
+curl -s -o /dev/null -w &quot;%{http_code}\n&quot; &quot;http://127.0.0.1:8766/file/&lt;主题&gt;/&lt;文件名&gt;&quot;
+
+# 5. Windows 查看端口占用
+netstat -ano | findstr :8766
+</code></pre>
+<p>浏览器访问 <code>/login</code>，用 <code>admin</code> 登录后检查三组导航、主题数量（当前 11 个）与 <code>/admin</code> 页面是否正常。</p>
+<h3 id="52">5.2 停止服务</h3>
+<table>
+<thead>
+<tr>
+<th>启动方式</th>
+<th>停止方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/serve.py</code> / uvicorn 前台</td>
+<td>按 <code>Ctrl+C</code>，uvicorn 会优雅关闭并停止 lifespan 守护任务</td>
+</tr>
+<tr>
+<td>NSSM</td>
+<td><code>nssm stop jingwei</code></td>
+</tr>
+<tr>
+<td>systemd</td>
+<td><code>sudo systemctl stop jingwei</code></td>
+</tr>
+<tr>
+<td>异常残留</td>
+<td>按端口查 PID 后终止；多 worker 需终止主进程及其子进程</td>
+</tr>
+</tbody>
+</table>
+<p>停止服务后，定时调度器与本地模型空闲回收任务会一并停止；未完成的任务会在下次启动时被标记为 <code>interrupted</code>。</p>
+<hr />
+<h2 id="_5">六、升级与维护流程</h2>
+<ol>
+<li><strong>停服</strong>：按上表停止服务；同时暂停正在运行的摘要脚本等长任务。</li>
+<li><strong>备份</strong>：用 <code>sqlite3.Connection.backup()</code> 备份 <code>system/data/knowledge/events.sqlite3</code>，不要只复制主文件而忽略 WAL/SHM。</li>
+<li><strong>更新代码与依赖</strong>：
+   <code>bash
+   cd &lt;校史研究根目录&gt;/system/backend
+   .venv/Scripts/python.exe -m pip install -r requirements/core.txt -r requirements/dev.txt
+   cd ../frontend &amp;&amp; npm install &amp;&amp; npm run build</code></li>
+<li><strong>执行迁移</strong>：
+   <code>bash
+   cd &lt;校史研究根目录&gt;/system/backend
+   .venv/Scripts/python.exe -m alembic upgrade head
+   # 或用幂等的 scripts/init_db.py（同时确保管理员存在）</code></li>
+<li><strong>启动并验证</strong>：按第三章方式启动，执行第五章检查清单。</li>
+<li><strong>数据同步</strong>：原始归档库有新内容时，登录后到 <code>/admin</code> 先 <code>dry_run</code> 再执行 <code>POST /api/v1/sync/run</code>。</li>
+</ol>
+<blockquote>
+<p>原始主题库由爬虫链路维护，系统只读；不要在升级过程中直接改写主题库。</p>
+</blockquote>
+<hr />
+<h2 id="_6">七、故障排查</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>排查与处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>端口被占用</td>
+<td><code>netstat -ano \| findstr :8766</code> 找到 PID；修改 <code>APP_PORT</code> 或 <code>--port</code> 后重启</td>
+</tr>
+<tr>
+<td>启动即报 <code>JWT_SECRET 必须显式配置且长度不少于 32 个字符</code></td>
+<td>在 <code>system/.env</code> 配置足够长的随机密钥</td>
+</tr>
+<tr>
+<td>启动即报 <code>INITIAL_ADMIN_PASSWORD 未配置</code></td>
+<td>配置密码或重新运行 <code>init_db.py --admin-password</code></td>
+</tr>
+<tr>
+<td>多 worker 下提交任务后轮询报「任务不存在」</td>
+<td>任务状态在进程内，轮询路由到了另一个 worker；改回 <code>--workers 1</code> 或外置任务状态</td>
+</tr>
+<tr>
+<td>多 worker 内存暴涨</td>
+<td>每个 worker 各自加载本地模型；改用外部模型后端或单 worker + 摘要脚本</td>
+</tr>
+<tr>
+<td>定时同步被执行多次</td>
+<td>每个 worker 都注册了 APScheduler；关闭 <code>SCHEDULER_ENABLED</code> 或单 worker</td>
+</tr>
+<tr>
+<td>管理页改开关后部分页面未生效</td>
+<td>其他 worker 的 <code>FeatureService</code> 缓存未过期；等待 TTL 或重启 worker</td>
+</tr>
+<tr>
+<td>首页是 OpenAPI 文档</td>
+<td><code>frontend/dist</code> 未构建，执行 <code>npm run build</code></td>
+</tr>
+<tr>
+<td>反代后登录跳转异常或审计 IP 不对</td>
+<td>启用 <code>--proxy-headers</code> 并正确设置 <code>--forwarded-allow-ips</code>；检查 Cookie 域</td>
+</tr>
+<tr>
+<td><code>database is locked</code></td>
+<td>有同步/摘要长任务占用写锁；不要终止用户长任务，测试改用 <code>events_pytest.sqlite3</code></td>
+</tr>
+<tr>
+<td>Windows 多 worker 启动报 spawn 错误</td>
+<td>必须通过 uvicorn CLI 启动；脚本内调用需加 <code>if __name__ == "__main__":</code></td>
+</tr>
+<tr>
+<td><code>--reload</code> 与 <code>--workers</code> 同时指定</td>
+<td>两者不兼容；开发用 reload，生产用 workers</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="windows-git-bash">八、命令速查（Windows / Git Bash）</h2>
+<pre><code class="language-bash"># 进入后端
+cd &lt;校史研究根目录&gt;/system/backend
+
+# 标准启动
+.venv/Scripts/python.exe scripts/serve.py
+
+# uvicorn 单进程启动
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8766 --workers 1 --log-level info
+
+# uvicorn 多进程（需完成配套改造）
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8766 --workers 4 --log-level info
+
+# 初始化 / 迁移
+.venv/Scripts/python.exe scripts/init_db.py --admin-password '&lt;强密码&gt;'
+
+# 前端构建
+cd ../frontend &amp;&amp; npm install &amp;&amp; npm run build
+
+# 测试
+cd ../backend
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q
+KNOWLEDGE_DB=data/knowledge/events_pytest.sqlite3 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q
+</code></pre>
+<h2 id="_7">公共反馈账号</h2>
+<p>系统已提供公共反馈账号 <code>feedback</code>（显示名“公众反馈”），用于多人提交史料修正意见。该账号为 <code>viewer</code> 角色并带 <code>feedback_submit_only=1</code>：允许提交反馈与附件，禁止查看个人已提交记录、详情、撤回和附件；管理员仍可在后台查看全部反馈。</p>
+<p>未登录用户不会看到“提交校正 / 补充”入口，后端也拒绝匿名提交。初始密码由管理员生成并通过安全渠道交付，不在文档或代码中保存。详见《公共反馈账号说明》。</p></article>
+</div>
+<footer>本指南依据 system 项目当前代码与本机验证环境编写；路径、端口与密钥请以本机 system/.env 为准。</footer>
+</body>
+</html>

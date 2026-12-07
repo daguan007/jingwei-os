@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校史经纬 · 摘要生成脚本使用说明</title><style>
+:root{--bg:#0b0c10;--panel:#12141a;--border:#272b36;--text:#e7e9f0;--accent:#8b95ff;--code:#171a22}
+*{box-sizing:border-box}body{margin:0;padding:48px 24px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.75}
+main{max-width:920px;margin:0 auto}h1{font-size:30px;margin-bottom:24px}h2{font-size:21px;margin-top:36px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:14px}th{background:var(--panel)}pre{background:var(--code);padding:16px;border-radius:8px;overflow:auto;border:1px solid var(--border)}code{font-family:ui-monospace,Consolas,monospace;font-size:13px}strong{color:var(--accent)}
+</style></head><body><main><h1 id="_1">校史经纬 · 独立批量摘要脚本使用说明</h1>
+<p>适用：需要一次生成数千至上万条摘要、希望脱离浏览器页面与服务端任务内存限制的场景。</p>
+<h2 id="1">1. 为什么需要独立脚本</h2>
+<ul>
+<li>页面提交的任务由服务端 <code>JobManager</code> 执行，关闭页面或登录过期不会停止它；但任务状态保存在<strong>进程内</strong>，服务重启会标记为 <code>interrupted</code>。</li>
+<li>独立脚本是单独进程，可长时间运行、进度落盘，Ctrl+C 协作式退出后可直接重跑续跑。</li>
+<li>脚本与页面共用同一套 <code>SummaryGenerationService</code> 规则与 prompt profile 路由，不会生成两套不同结果。</li>
+</ul>
+<h2 id="2">2. 基本用法</h2>
+<p>工作目录必须是 <code>system/backend</code>：</p>
+<pre><code class="language-bash">cd &lt;SYSTEM_ROOT&gt;/backend
+.venv/Scripts/python.exe scripts/generate_summaries_cli.py --limit 10000 --provider ollama
+</code></pre>
+<p>参数说明：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--limit</code></td>
+<td>10000</td>
+<td>最多生成条数；0 表示不按条数限制</td>
+</tr>
+<tr>
+<td><code>--provider</code></td>
+<td>空</td>
+<td><code>ollama</code> / <code>deepseek</code> / <code>qwen_local</code>；留空使用管理页当前配置</td>
+</tr>
+<tr>
+<td><code>--importance</code></td>
+<td>空</td>
+<td>仅处理 S/A/B/C 重要性</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>关闭</td>
+<td>只生成不写库，用于验证提示词与模型</td>
+</tr>
+<tr>
+<td><code>--no-only-missing</code></td>
+<td>关闭</td>
+<td>连已有摘要、原文未变更的也重新生成（默认跳过）</td>
+</tr>
+<tr>
+<td><code>--progress-file</code></td>
+<td><code>data/exports/summary_cli_progress.json</code></td>
+<td>进度文件路径</td>
+</tr>
+</tbody>
+</table>
+<p>示例：</p>
+<pre><code class="language-bash"># 试运行 10 条，检查提示词输出
+.venv/Scripts/python.exe scripts/generate_summaries_cli.py --limit 10 --provider ollama --dry-run
+
+# 正式生成 10000 条
+.venv/Scripts/python.exe scripts/generate_summaries_cli.py --limit 10000 --provider ollama
+
+# 只生成 S 级事件
+.venv/Scripts/python.exe scripts/generate_summaries_cli.py --limit 1000 --importance S --provider ollama
+
+# 强制重跑所有（覆盖草稿）
+.venv/Scripts/python.exe scripts/generate_summaries_cli.py --limit 10000 --no-only-missing --provider ollama
+</code></pre>
+<h2 id="3">3. 进度与续跑</h2>
+<p>进度文件默认位于 <code>&lt;校史研究根目录&gt;/system/data/exports/summary_cli_progress.json</code>，内容示例：</p>
+<pre><code class="language-json">{
+  &quot;total&quot;: 10000,
+  &quot;scanned&quot;: 2113,
+  &quot;generated&quot;: 1868,
+  &quot;skipped&quot;: 242,
+  &quot;failed&quot;: 1,
+  &quot;current_title&quot;: &quot;中秋佳节“冰皮月饼DIY”活动顺利开展&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-01T07:59:04&quot;,
+  &quot;logs&quot;: [&quot;2026-12-01 已生成：...&quot;],
+  &quot;status&quot;: &quot;running&quot;
+}
+</code></pre>
+<ul>
+<li>脚本每处理一条就更新进度文件（原子替换，不会写坏）。</li>
+<li>Ctrl+C 第一次按下设置取消标志，脚本在<strong>当前文档推理完成后</strong>退出；已提交的数据不丢失。</li>
+<li>下次用相同命令重跑即可续跑：默认 <code>only_missing=true</code> 会跳过已有摘要，并对原文指纹未变化的条目跳过。</li>
+<li>进度文件只是观察窗口，<strong>续跑依据是数据库的 <code>summary_llm</code> 与 <code>source_sha256</code></strong>，所以即使进度文件丢失也能正确续跑。</li>
+</ul>
+<h2 id="4">4. 与页面任务的关系</h2>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>任务状态</th>
+<th>适合场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>页面「提交后台任务」</td>
+<td>服务端进程内，重启即中断</td>
+<td>几百条、需要实时看进度</td>
+</tr>
+<tr>
+<td>独立脚本</td>
+<td>脚本进程内，进度落盘</td>
+<td>数千至上万条、跨小时运行</td>
+</tr>
+</tbody>
+</table>
+<p>两种方式写入同一张 <code>events</code> 表，摘要状态均为 <code>draft</code>。生成完成后到「摘要覆盖看板」查看按主题/模型的覆盖率。</p>
+<h2 id="5">5. 注意事项</h2>
+<ol>
+<li>不要与页面任务或其他脚本同时运行，避免 SQLite 写锁竞争和重复推理。</li>
+<li>32B 模型在 Ollama 上约 15—25 秒/条，10,000 条可能需要数小时；建议先 <code>--dry-run --limit 10</code> 验证。</li>
+<li>提示词位于 <code>app/services/llm.py::PROMPT_TEMPLATE</code>，管理页「模型与摘要 → 提示词模板」可查看。</li>
+<li>若模型不可用，脚本会记录前 10 条错误；连续失败 5 次会提前结束，避免无限刷屏。</li>
+</ol>
+<h2 id="6-prompt-profile">6. 两类六 prompt profile</h2>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>Profile</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学校事件</td>
+<td><code>school_event</code></td>
+<td>档案与事件材料，提取主体、行为、时间与结果</td>
+</tr>
+<tr>
+<td>外部参照</td>
+<td><code>external_reference</code></td>
+<td>外部资料兜底，不改写为学校事件</td>
+</tr>
+<tr>
+<td>外部参照</td>
+<td><code>ext_bibliographic</code></td>
+<td>获奖论文、题录与本校条目</td>
+</tr>
+<tr>
+<td>外部参照</td>
+<td><code>ext_policy_document</code></td>
+<td>制度、评选与系列文书</td>
+</tr>
+<tr>
+<td>外部参照</td>
+<td><code>ext_institution_person</code></td>
+<td>机构人物、报告讲话、会议交流</td>
+</tr>
+<tr>
+<td>外部参照</td>
+<td><code>ext_budget_document</code></td>
+<td>预算、决算与绩效自评</td>
+</tr>
+</tbody>
+</table>
+<p>路由规则存 <code>prompt_profile_rules</code>：按主题 + 类别匹配，未命中时外部主题回退 <code>external_reference</code>，其他主题回退 <code>school_event</code>。页面「模型与摘要」可显式指定 profile，默认自动路由；「提示词模板」区域可下拉查看旧版单份提示词或任意 profile 的完整模板。</p>
+<h2 id="7">7. 批量生成新增参数</h2>
+<ul>
+<li>主题库：可多选，留空表示全部已启用主题；</li>
+<li>目标模型版本：按后端写入对应模型配置，留空使用管理页默认；</li>
+<li>当前模型筛选：只处理已有摘要模型在列表中的记录；</li>
+<li>重生成策略：<code>missing_or_changed</code>（默认）、<code>model_differs</code>、<code>force_all</code>；</li>
+<li>外部资料无实质正文（访问受限、占位提示）时跳过并计数 <code>no_substantive_body</code>。</li>
+</ul>
+<p>CLI 对应参数：<code>--theme</code>、<code>--prompt-profile</code>、<code>--model-id</code>、<code>--regenerate-policy</code>、<code>--existing-model</code>。</p>
+<h2 id="8">8. 摘要版本</h2>
+<p>每次生成先写 <code>summary_versions</code>，再更新 <code>events</code> 的当前生效快照；旧版本不删除。「模型与摘要」页选中事件后可打开「摘要版本」，查看 profile、模型、时间与内容，并将任一历史版本设为生效。</p></main></body></html>

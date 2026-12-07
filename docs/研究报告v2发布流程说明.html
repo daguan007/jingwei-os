@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校史经纬 · 研究报告 v2 发布流程说明</title><style>
+:root{--bg:#0b0c10;--panel:#12141a;--border:#272b36;--text:#e7e9f0;--accent:#8b95ff;--code:#171a22}
+*{box-sizing:border-box}body{margin:0;padding:48px 24px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.75}
+main{max-width:1000px;margin:0 auto}h1{font-size:30px;margin-bottom:24px}h2{font-size:21px;margin-top:36px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:8px}h3{font-size:17px;margin-top:24px;color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;font-size:13px}th{background:var(--panel)}code{font-family:ui-monospace,Consolas,monospace;font-size:13px}pre{background:var(--code);padding:12px 16px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+</style></head><body><main><h1 id="v2">研究报告 v2 发布流程说明</h1>
+<blockquote>
+<p><strong>版本</strong>：v1.0　｜　<strong>日期</strong>：2026-12-07　｜　<strong>适用对象</strong>：管理员　｜　<strong>状态</strong>：操作说明</p>
+</blockquote>
+<h2 id="1">1. 结论</h2>
+<p>研究报告发布新版本采用“两步制”：</p>
+<pre><code class="language-text">第一步：刷新研究目录，登记版本
+第二步：在版本表中手动设为正式版
+</code></pre>
+<p><code>refresh</code> 只按 <code>.meta.json</code> 写入版本记录，<strong>不会自动切换正式版</strong>。因此 v2 已经出现在版本表，但前台仍显示 v1，是正常现象。</p>
+<h2 id="2">2. 标准发布流程</h2>
+<h3 id="21">2.1 准备文件</h3>
+<p>保持原 Markdown 文件名不变，例如：</p>
+<pre><code class="language-text">&lt;ARCHIVE_ROOT&gt;/研究报告/时代背景研究/1976-2026职业教育与技工教育发展脉络.md
+&lt;ARCHIVE_ROOT&gt;/研究报告/时代背景研究/1976-2026职业教育与技工教育发展脉络.meta.json
+</code></pre>
+<p>不要改成：</p>
+<pre><code class="language-text">..._v2.md
+..._新版.md
+..._final.md
+</code></pre>
+<p>文件名变化会生成新的报告 slug，系统会把文件当作<strong>另一篇报告</strong>，而不是 v2 版本。</p>
+<h3 id="22-metajson">2.2 更新 meta.json</h3>
+<p>示例：</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: &quot;v2.0&quot;,
+  &quot;status&quot;: &quot;official&quot;,
+  &quot;changelog&quot;: &quot;v2：补充五十周年口径、证据链与版本说明&quot;,
+  &quot;citations&quot;: {}
+}
+</code></pre>
+<p>关键字段：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>新版本标签，例如 <code>v2.0</code></td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>建议写 <code>official</code>；系统仍要求手动切换正式版</td>
+</tr>
+<tr>
+<td><code>changelog</code></td>
+<td>简要说明本次修订</td>
+</tr>
+<tr>
+<td><code>citations</code></td>
+<td>可选；引用补充映射</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23">2.3 刷新研究目录</h3>
+<p>管理员登录后进入：</p>
+<pre><code class="language-text">管理功能 → 研究报告管理
+</code></pre>
+<p>点击页面上方按钮：</p>
+<pre><code class="language-text">刷新研究目录
+</code></pre>
+<p>该按钮调用：</p>
+<pre><code class="language-text">POST /api/v1/admin/reports/refresh
+</code></pre>
+<p>刷新完成后，页面提示会显示：</p>
+<pre><code class="language-json">{
+  &quot;reports&quot;: 10,
+  &quot;versions&quot;: 11,
+  &quot;citations&quot;: &quot;...&quot;,
+  &quot;dirs&quot;: [...]
+}
+</code></pre>
+<p><code>versions</code> 增加，说明 v2 已登记。</p>
+<h3 id="24">2.4 设为正式版</h3>
+<p>在页面下方「版本与相关件管理」：</p>
+<ol>
+<li>选择报告：</li>
+</ol>
+<pre><code class="language-text">1976—2026 职业教育与技工教育五十年发展脉络
+</code></pre>
+<ol>
+<li>在版本表找到：</li>
+</ol>
+<pre><code class="language-text">v2.0
+</code></pre>
+<ol>
+<li>点击该行操作按钮：</li>
+</ol>
+<pre><code class="language-text">设为正式版
+</code></pre>
+<p>系统会：</p>
+<ul>
+<li>把原正式版改为历史版；</li>
+<li>把 v2.0 设为正式版；</li>
+<li>更新 <code>research_reports.official_version_id</code>；</li>
+<li>更新 <code>research_reports.md_path</code> 与 <code>html_path</code>。</li>
+</ul>
+<h3 id="25">2.5 前台验证</h3>
+<p>使用无痕窗口或强制刷新浏览器：</p>
+<pre><code class="language-text">Ctrl + F5
+</code></pre>
+<p>检查：</p>
+<ul>
+<li>报告列表更新；</li>
+<li>报告详情默认显示 v2；</li>
+<li>引用与相关件按预期显示；</li>
+<li>旧正式版在版本表中显示为历史版。</li>
+</ul>
+<h2 id="3-refresh-v1">3. 为什么 refresh 后仍是 v1</h2>
+<p>这是设计行为，不是故障。</p>
+<p><code>upsert_version()</code> 明确禁止 refresh 自动把某个版本设为 official，避免一个报告出现两个正式版。</p>
+<p>版本切换属于发布动作，必须由管理员显式点击「设为正式版」。</p>
+<h2 id="4">4. 常见异常与处理</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>版本表没有 v2</td>
+<td>文件名变了</td>
+<td>恢复原 <code>.md</code> 文件名</td>
+</tr>
+<tr>
+<td>版本表没有 v2</td>
+<td>分类不在 <code>RESEARCH_DIRS</code></td>
+<td>在 <code>.env</code> 增加分类后重启</td>
+</tr>
+<tr>
+<td>版本表没有 v2</td>
+<td>后端进程未重启</td>
+<td>重启服务后再刷新目录</td>
+</tr>
+<tr>
+<td>有 v2 但状态是 draft</td>
+<td><code>.meta.json</code> 的 <code>status</code> 不是 official，或系统防止重复 official</td>
+<td>仍可点「设为正式版」</td>
+</tr>
+<tr>
+<td>v2 已设为正式版但前台没变</td>
+<td>浏览器缓存</td>
+<td>无痕窗口 / Ctrl+F5</td>
+</tr>
+<tr>
+<td>出现一篇新报告而不是 v2</td>
+<td>新建了 <code>_v2.md</code> 文件</td>
+<td>删除新报告，改回原文件名发布</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5">5. 版本快照的当前限制</h2>
+<p>当前刷新模型按<strong>同一份 Markdown 文件</strong>登记版本：</p>
+<pre><code class="language-text">同一 slug + 同一个 md 文件 + 不同 version_label
+</code></pre>
+<p>因此不同版本行可能指向相同 <code>md_path</code>。这意味着：</p>
+<ul>
+<li>正式版指针可以正确切换；</li>
+<li>版本标签与 changelog 可追踪；</li>
+<li>但旧版本不保证保留独立正文快照。</li>
+</ul>
+<p>如果需要严格保留每一版原始正文，应采用独立版本文件并增强版本管理，而不是仅靠 <code>refresh</code>。</p>
+<h2 id="6">6. 发布前检查清单</h2>
+<ul>
+<li>[ ] 原 <code>.md</code> 文件名未改变；</li>
+<li>[ ] <code>.meta.json</code> 同 stem；</li>
+<li>[ ] <code>version</code> 已更新；</li>
+<li>[ ] <code>status=official</code>；</li>
+<li>[ ] 分类在 <code>RESEARCH_DIRS</code>；</li>
+<li>[ ] 文件位于正确的 <code>&lt;ARCHIVE_ROOT&gt;/研究报告/&lt;分类&gt;/</code> 目录；</li>
+<li>[ ] 已点击「刷新研究目录」；</li>
+<li>[ ] 版本表能看到 v2；</li>
+<li>[ ] 已点击「设为正式版」；</li>
+<li>[ ] 前台验证完成。</li>
+</ul>
+<h2 id="7">7. 页面提示位置</h2>
+<p>系统已在「研究报告管理」页面提供两类提示：</p>
+<ol>
+<li>页面顶部 GuideNote：说明 v2 发布两步流程；</li>
+<li>版本与相关件管理区域：说明刷新不会自动切换正式版，并列出操作路径。</li>
+</ol>
+<h2 id="8">8. 相关接口</h2>
+<pre><code class="language-text">POST /api/v1/admin/reports/refresh
+POST /api/v1/admin/research/reports/{slug}/versions/{version_id}/official
+</code></pre>
+<p>两者都需要 admin 权限。</p></main></body></html>

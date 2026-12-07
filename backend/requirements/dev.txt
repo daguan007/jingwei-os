@@ -1,0 +1,5 @@
+# 校史经纬（Jingwei）开发/测试依赖
+-r core.txt
+
+pytest>=8.0.0
+pytest-asyncio>=0.23.0

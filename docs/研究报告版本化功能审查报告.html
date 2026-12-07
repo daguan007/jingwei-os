@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>研究报告版本化功能审查报告</title>
+<style>
+:root{
+  --bg:#0b0c10; --panel:#12141a; --panel-2:#171a22; --border:#272b36;
+  --text:#e7e9f0; --muted:#9ca3b4; --faint:#6b7280;
+  --accent:#8b95ff; --accent-2:#55d6c2; --accent-3:#f2b866; --danger:#ff6b6b;
+  --shadow:0 12px 40px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+  background:rgba(11,12,16,.85);border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 14px var(--danger)}
+.brand{font-weight:650;letter-spacing:.2px;font-size:14px}
+.tag{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 28px 90px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px}
+nav.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 14px;font-size:13px}
+nav.toc .toc-title{font-size:12px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:0 0 10px 8px}
+nav.toc ul{list-style:none;margin:0;padding-left:0}
+nav.toc ul ul{padding-left:12px;border-left:1px solid var(--border);margin:4px 0 8px 6px}
+nav.toc li{margin:3px 0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:4px 8px;border-radius:7px;line-height:1.45}
+nav.toc a:hover{color:var(--text);background:var(--panel-2)}
+article{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:38px 44px;box-shadow:var(--shadow);min-width:0}
+h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:-.4px;
+   background:linear-gradient(92deg,#ffffff 10%,var(--danger) 62%,var(--accent-3));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:21px;margin:46px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border);letter-spacing:.2px}
+h2:first-of-type{margin-top:26px}
+h3{font-size:17px;margin:30px 0 12px;color:var(--accent-2)}
+h4{font-size:14px;margin:20px 0 8px;color:var(--accent-3)}
+p{margin:10px 0}
+strong{color:#fff;font-weight:650}
+em{color:var(--accent-3);font-style:normal}
+blockquote{margin:18px 0;padding:12px 18px;background:var(--panel-2);border-left:3px solid var(--danger);border-radius:0 10px 10px 0;color:var(--muted)}
+blockquote p{margin:3px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+li{margin:5px 0}
+li::marker{color:var(--accent)}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel-2);color:#fff;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+td strong{color:var(--text)}
+code{background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;color:var(--accent-2)}
+pre{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55}
+pre code{background:none;border:0;padding:0;color:#d7dbe8;font-size:12.5px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+a{color:var(--accent);word-break:break-all}
+footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);font-size:12px}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:24px 16px 60px}
+  nav.toc{position:static;max-height:none}
+  article{padding:26px 20px}
+  h1{font-size:25px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,nav.toc{display:none}
+  .wrap{display:block;padding:0}
+  article{border:0;box-shadow:none;padding:0}
+  h1,h2,h3,h4,strong{color:#111}
+  h1{background:none;-webkit-text-fill-color:#111;color:#111}
+  table,pre{display:table;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <span class="dot"></span><span class="brand">校史经纬 · 功能审查</span>
+  <span class="tag">Jingwei · v1.37 review</span>
+</div></div>
+<div class="wrap">
+  <nav class="toc"><p class="toc-title">目录</p><div class="toc">
+<ul>
+<li><a href="#_1">校史经纬「研究报告版本化与结构化呈现」功能审查报告</a><ul>
+<li><a href="#_2">一、结论摘要</a></li>
+<li><a href="#p0">二、P0 阻断级问题（必须修复）</a><ul>
+<li><a href="#p0-1-insert-or-ignore">P0-1 跨版本同引用被 INSERT OR IGNORE 静默丢弃（已实测复现）</a></li>
+<li><a href="#p0-2-v20">P0-2 种子脚本在干净库上无法产出 v2.0 正式版</a></li>
+</ul>
+</li>
+<li><a href="#p1">三、P1 严重问题</a><ul>
+<li><a href="#p1-1">P1-1 受限/隐藏材料的引用未过滤，存在可见性泄露</a></li>
+<li><a href="#p1-2">P1-2 写端点审计全面失效（已实测确认）</a></li>
+<li><a href="#p1-3-refresh-citationartifact_id">P1-3 每次 refresh 清空 citation.artifact_id 并重置排序（已实测确认）</a></li>
+<li><a href="#p1-4-html-markdown">P1-4 正式 HTML 与 Markdown 不同步（已实测确认）</a></li>
+<li><a href="#p1-5">P1-5 种子脚本非幂等</a></li>
+<li><a href="#p1-6">P1-6 前端错误态不可逆 + 版本切换无反馈</a></li>
+<li><a href="#p1-7-a4">P1-7 A4 权威来源副本为空壳，引文非原文</a></li>
+<li><a href="#p1-8-href">P1-8 外链 href 缺协议白名单</a></li>
+</ul>
+</li>
+<li><a href="#p2">四、P2 一般问题（择要）</a><ul>
+<li><a href="#41">4.1 数据库与迁移</a></li>
+<li><a href="#42">4.2 后端</a></li>
+<li><a href="#43">4.3 前端</a></li>
+<li><a href="#44">4.4 文档与日志</a></li>
+</ul>
+</li>
+<li><a href="#_3">五、审查基线与并行开发说明</a></li>
+<li><a href="#_4">六、修复优先级建议</a></li>
+<li><a href="#_5">七、审查方法说明</a></li>
+<li><a href="#2026-12-01">八、修复结果（2026-12-01 当晚）</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+  <article><h1 id="_1">校史经纬「研究报告版本化与结构化呈现」功能审查报告</h1>
+<blockquote>
+<p><strong>审查对象</strong>：本会话开发完成的 v1.37 功能（研究报告版本化 + 引述浮窗 + 相关件）
+<strong>审查日期</strong>：2026-12-01　｜　<strong>审查方式</strong>：四路独立只读审查 + 主审交叉验证（含内存库复现）
+<strong>审查基线</strong>：<code>alembic_version=0020_feedback_modules</code>；说明书 v1.39；使用手册 v1.37；服务 127.0.0.1:8766
+<strong>原始结论（2026-12-01 审查时点）</strong>：<strong>不予通过验收</strong>。存在 2 项阻断级（P0）缺陷，其中 1 项已实测复现；另有 6 项严重问题（P1）与 15+ 项一般问题（P2）。</p>
+<p><strong>修复状态（2026-12-01 当晚）</strong>：P0 ×2、P1 ×6 及主要 P2 已全部修复，详见文末「八、修复结果」。全套 pytest 131 passed。</p>
+</blockquote>
+<hr />
+<h2 id="_2">一、结论摘要</h2>
+<table>
+<thead>
+<tr>
+<th>等级</th>
+<th style="text-align: right;">数量</th>
+<th>代表问题</th>
+<th>是否影响用户</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P0 阻断</strong></td>
+<td style="text-align: right;">2</td>
+<td>跨版本同引用被静默丢弃（已复现）；种子脚本在干净库无法产出 v2.0 正式版</td>
+<td>是，核心功能失效</td>
+</tr>
+<tr>
+<td><strong>P1 严重</strong></td>
+<td style="text-align: right;">6</td>
+<td>受限材料引用泄露；审计全面失效；相关件跳转失效；HTML 与 MD 不同步；前端错误态不可逆；A4 来源空壳</td>
+<td>是，安全/合规/体验</td>
+</tr>
+<tr>
+<td><strong>P2 一般</strong></td>
+<td style="text-align: right;">15+</td>
+<td>引用表主键设计、缺外键与部分唯一索引、downgrade 丢数据、slug 漂移、文案失真等</td>
+<td>潜在 / 边缘场景</td>
+</tr>
+</tbody>
+</table>
+<p><strong>核心判断</strong>：上一轮修复的「双 official」问题确实生效，数据库当前状态（v2.0 official、7 条引用、19 个相关件）表面上正确；但这是<strong>手工联调修正后的结果</strong>，不是代码或种子脚本的可靠产物。一旦重新执行 <code>refresh</code> 或在干净库重放，功能会退回失效状态。</p>
+<hr />
+<h2 id="p0">二、P0 阻断级问题（必须修复）</h2>
+<h3 id="p0-1-insert-or-ignore">P0-1　跨版本同引用被 <code>INSERT OR IGNORE</code> 静默丢弃（已实测复现）</h3>
+<ul>
+<li><strong>位置</strong>：<code>app/repositories/knowledge.py:1381-1417</code>；<code>migrations/0008_research_reports.py:41</code>；<code>migrations/0018_research_report_versions.py:59</code></li>
+<li><strong>根因</strong>：<code>report_citations</code> 主键仍是 <code>(report_slug, ref_key, source_url)</code>，<strong>不含 <code>version_id</code></strong>。0018 只 <code>ALTER TABLE ADD COLUMN version_id</code>，未重建主键。<code>replace_citations()</code> 执行 <code>INSERT OR IGNORE</code>，当新版本沿用旧版本的引用三元组时，插入被静默忽略。</li>
+<li><strong>复现（主审在内存库实测）</strong>：取 v2.0 的 A1 引用，尝试写入 <code>version_id=99</code> → 查询 <code>version_id=99</code> 的引用数为 <strong>0</strong>，记录仍挂在 v2.0 上。</li>
+<li><strong>影响</strong>：任何「新版本沿用同来源引用」的场景，正式版引用数为 0，引述浮窗、回链、相关件跳转全部失效；<code>source_count</code> 仍按解析数记录，与展示自相矛盾。当前库之所以正常，是因为 v1.0 素材报告<strong>没有引用</strong>（0 条），侥幸避开了主键冲突。</li>
+<li><strong>修复</strong>：新增迁移重建 <code>report_citations</code>，主键改为 <code>(report_slug, version_id, ref_key, source_url)</code>；<code>replace_citations</code> 改用显式 UPSERT 并移除 <code>version_id=None</code> 的全量删除分支。</li>
+</ul>
+<h3 id="p0-2-v20">P0-2　种子脚本在干净库上无法产出 v2.0 正式版</h3>
+<ul>
+<li><strong>位置</strong>：<code>.workbuddy/seed_report_versions.py:67-96</code>；<code>knowledge.py:1461-1477,1488-1508</code>；<code>0018:65-88</code></li>
+<li><strong>根因</strong>：<code>fix_v1()</code> 只把 v1.0 改为 <code>archived</code>，<strong>未清空 <code>research_reports.official_version_id</code></strong>（仍指向 v1.0）。随后 <code>refresh()</code> 调用 <code>upsert_version()</code>，其防双 official 保护发现「指针指向别版」就把首次出现的 v2.0 降级为 <code>draft</code>；而 <code>get_official_version()</code> 只按指针取版本、不校验 <code>status</code>，于是返回已归档的 v1.0。脚本末尾也未调用 <code>set_official_version()</code>。</li>
+<li><strong>影响</strong>：干净库重放脚本后，普通用户看到的是旧三库版，7 条引述与 19 个相关件均不呈现。当前 v2.0 official 是联调时手工「恢复」的结果。</li>
+<li><strong>修复</strong>：<code>fix_v1()</code> 同步 <code>UPDATE research_reports SET official_version_id=NULL</code>；<code>seed()</code> 取得 <code>v2_id</code> 后显式 <code>repo.set_official_version(SLUG, v2_id)</code>；<code>get_official_version()</code> 对指针指向非 official 版本时回退纠正。</li>
+</ul>
+<hr />
+<h2 id="p1">三、P1 严重问题</h2>
+<h3 id="p1-1">P1-1　受限/隐藏材料的引用未过滤，存在可见性泄露</h3>
+<p><code>services/reports.py:228-240,249-260</code>：为每条引用计算了 <code>theme_visible / material_visible</code>，但<strong>只作为标记返回，不过滤、不脱敏</strong>；<code>quote / source_url / title / location</code> 原样返回。匿名分支 <code>user is None</code> 时 <code>material_visible</code> 被强制为 <code>True</code>。复现：把任一回链 article 设为 restricted 或隐藏其主题，以 viewer 访问报告仍可见引文全文与来源地址。修复：按可见性过滤或脱敏，匿名按 <code>role="anonymous"</code> 处理。</p>
+<h3 id="p1-2">P1-2　写端点审计全面失效（已实测确认）</h3>
+<p><code>app/audit.py:32-47</code> + <code>api/v1/reports.py:255-259,291-295,316-320</code>：<code>write_audit()</code> 用独立 session，而业务端点顺序是「业务写（未提交）→ 写审计 → commit」。WAL 单写者下独立会话必被业务持锁阻塞至超时，异常被 <code>except Exception</code> 吞掉。<strong>实测：当前库 4870 条审计中，无任何本次 research/report 相关记录</strong>。日志中可见三条 <code>database is locked</code> 告警。修复：审计与业务共用 session 同事务写入，或业务 commit 后再写。</p>
+<h3 id="p1-3-refresh-citationartifact_id">P1-3　每次 refresh 清空 <code>citation.artifact_id</code> 并重置排序（已实测确认）</h3>
+<p><code>services/reports.py:180-192</code> + <code>meta.json</code>：<code>replace_citations()</code> 先删后插，<code>artifact_id</code> 取自 meta extras，但 meta 未配置该字段。<strong>实测当前库 7/7 条引用 <code>artifact_id=NULL</code></strong>，v2.0 <code>sort_order=0</code>（脚本原设 20）。后果：前端「查看相关件」按钮消失、版本列表顺序反转。修复：meta 固化 artifact_id 映射，或 UPSERT 保留既有值；sort_order 纳入保留逻辑。</p>
+<h3 id="p1-4-html-markdown">P1-4　正式 HTML 与 Markdown 不同步（已实测确认）</h3>
+<p><code>校史素材归类与重要性分析.md</code>（19:16）已新增 <code>[A1]—[A7]</code> 角标与「附录：权威来源索引」；对应 <code>.html</code>（19:08）仅有标题修改，<strong>grep <code>A1</code> / <code>权威来源索引</code> 计数为 0</strong>。v2.0 的 <code>html_path</code> 指向这个陈旧文件。修复：从最终 md 重新生成 HTML。</p>
+<h3 id="p1-5">P1-5　种子脚本非幂等</h3>
+<p><code>seed_report_versions.py:108-148</code>：<code>upsert_artifact()</code> 未传 <code>artifact_id</code> 时永远 INSERT，且表无唯一约束。重复执行每轮新增 19 条相关件，旧来源件成为孤儿，引用回写指向新副本。修复：按 <code>(slug, version_id, kind, title)</code> 查重后传 <code>artifact_id</code> 走 UPDATE，或加唯一约束。</p>
+<h3 id="p1-6">P1-6　前端错误态不可逆 + 版本切换无反馈</h3>
+<p><code>ReportDetailPage.tsx:92,99-108,137</code>：<code>error</code> 在成功分支从未清空，一次失败后永久显示错误页且无返回按钮；版本切换期间不设 loading、不清空旧数据，出现「旧数据闪烁 + 点击无反馈」。修复：请求开始/成功时 <code>setError('')</code>，用 <code>CircularProgress</code> + 内联错误，选中态基于 <code>versionId</code> 即时生效。</p>
+<h3 id="p1-7-a4">P1-7　A4 权威来源副本为空壳，引文非原文</h3>
+<p><code>.workbuddy/web_sources/eca_intro.html</code>（713 B）只有 <code>&lt;title&gt;</code> 与外链脚本，无正文；<code>meta.json</code> 中 A4 的 quote 是编者描述，「理事单位」信息实际来自 A1。报告却声称「7 项来源已保存原文副本」。修复：重抓正文/截图，或标注「仅链接，未获正文」并把 quote 降级为 note。</p>
+<h3 id="p1-8-href">P1-8　外链 <code>href</code> 缺协议白名单</h3>
+<p><code>ReportDetailPage.tsx:228,312,374</code>：相关件 <code>item.url</code> 与引用 <code>item.source_url</code> 直接写入 <code>&lt;a href&gt;</code>，绕过 ReactMarkdown 的 <code>urlTransform</code>，可注入 <code>javascript:</code>。与项目既有 <code>safeExternal()</code> 策略不一致。修复：统一协议白名单，非 http/https 降级为文本。</p>
+<hr />
+<h2 id="p2">四、P2 一般问题（择要）</h2>
+<h3 id="41">4.1 数据库与迁移</h3>
+<ul>
+<li><code>report_citations</code> 六处关系<strong>均无外键</strong>，<code>PRAGMA foreign_keys=0</code>，孤儿记录无数据库层防护。</li>
+<li>无「单 official」部分唯一索引，双 official 仅靠应用层多步 UPDATE 维持；并发切换存在竞态（P2-4）。</li>
+<li>缺 <code>report_citations.version_id / artifact_id / research_artifacts.version_id / status</code> 等索引，数据增长后退化全表扫描。</li>
+<li>新字段 <code>NULL</code> 与 <code>''</code> 双轨表示「无值」；<code>source_type</code> 无 CHECK 约束。</li>
+<li><code>0018</code> upgrade 无列存在性守卫，重跑报 <code>duplicate column name</code>；回填 INSERT 无 <code>ON CONFLICT</code>。</li>
+<li><code>0018</code> downgrade 无条件 DROP 三表/五列，<strong>永久丢失</strong>版本历史、引文与相关件；依赖 SQLite ≥3.35 的 DROP COLUMN，与 0016 的重建表方案不一致；不恢复 <code>md_path/html_path</code>。</li>
+<li>版本表 id 断号（缺 4）；id=2 状态 archived 但 <code>published_at</code> 非空。</li>
+</ul>
+<h3 id="42">4.2 后端</h3>
+<ul>
+<li><code>status</code> 非法值无校验（如 <code>published</code> 可绕过双 official 保护并把 official 降为 draft）；<code>changelog / version_label</code> 无长度截断。</li>
+<li><code>meta</code> JSON 损坏时静默降级为 <code>v1.0/official</code> 且无告警。</li>
+<li>refresh 会<strong>重新启用管理员已禁用</strong>的报告（<code>enabled=True</code> 无条件覆盖）。</li>
+<li>slug 生成二次冲突与漂移风险；<code>upsert_report</code> 在 pointer 指向其他版本时把 <code>md_path</code> 写回顶层文件。</li>
+<li><code>set_official_version</code> 三条 UPDATE 无显式事务/<code>BEGIN IMMEDIATE</code>，第二条缺 <code>report_slug</code> 条件。</li>
+<li><code>upsert_artifact</code> 不校验 <code>artifact_id</code> 归属，可越权改其他报告相关件；<code>citation.artifact_id</code> 悬空不校验。</li>
+<li><code>get_detail</code> 返回的 <code>md_path</code> 是正式版的，查看归档版时与实际正文不符。</li>
+<li>材料可见性查询 N+1（每条引用约 2 次连接）。</li>
+<li><code>tests/test_reports.py</code> 仍用版本化前断言，<strong>无任何新功能测试</strong>（跨版本引用、非 admin 历史版拒绝、official 切换、artifact 可见性、审计落库）。</li>
+</ul>
+<h3 id="43">4.3 前端</h3>
+<ul>
+<li><code>Citation.archive_title</code> 声明了后端从不返回的字段（后端 <code>parse_citations</code> 生成但未持久化）。</li>
+<li><code>setTimeout(80)</code> 魔法数字无清理；版本 Chip「点当前版即回正式版」语义反直觉；版本未同步 URL，深链与反馈上下文丢失。</li>
+<li>引用卡片无 <code>role/tabIndex/onKeyDown</code>，Drawer 无 <code>role="dialog"</code>；长 quote 缺断行保护。</li>
+<li>管理页 <code>loadVersions</code> 并发竞态、<code>selectedSlug</code> 初始空值告警、全页无 loading/重试。</li>
+<li><code>KIND_LABEL</code> 与 <code>ARTIFACT_KINDS</code> 重复定义；状态文案两处不一致；一处缩进瑕疵。</li>
+<li>文案失真：称「相关件均归属具体版本」（实际可不限版本）、「批量保存逐条写入审计」（实际分组写一条）、「需填写标题」（实际可留空）。</li>
+</ul>
+<h3 id="44">4.4 文档与日志</h3>
+<ul>
+<li><strong>版本漂移</strong>：说明书头已 v1.39（并行会话），使用手册仍 v1.37；18.44 缺号，后续章节直接到 18.45。</li>
+<li>18.43 把引用行格式写成 <code>- [A1](URL)</code>，实际应为 <code>- [A1] [标题](URL)</code>；工作日志称「正文含 <code>[A1](#cite-A1)</code>」，实际 md 为裸 <code>[A1]</code>、由前端转换。</li>
+<li>文档称 <code>draft → review → official → archived</code> 为「状态机」，代码仅原样写入 meta 的 status，无跃迁校验与 review 流转端点。</li>
+<li>工作日志称「回写 <code>citation.artifact_id</code>」「正式 md/html 已覆盖」与最终状态不符，需追加更正条目。</li>
+</ul>
+<hr />
+<h2 id="_3">五、审查基线与并行开发说明</h2>
+<p>审查期间发现<strong>并行会话正在修改同一项目</strong>：数据库已从 <code>0018</code> 推进到 <code>0020_feedback_modules</code>（新增反馈模块迁移 0019/0020，未触及本报告相关表），说明书已从 v1.37 推进到 v1.39（新增 18.45）。因此：</p>
+<ol>
+<li>本报告聚焦<strong>本会话交付的 v1.37 功能</strong>，以审查时点文件内容为准。</li>
+<li>若后续会话已修复本报告部分问题，需以最新代码为准重新核验；本报告列出的 P0-1（主键）、P1-2（审计）、P1-3（artifact_id）在当前库中<strong>仍然存在</strong>。</li>
+<li>建议统一文档版本号与章节编号，避免多会话交叉写入导致追溯混乱。</li>
+</ol>
+<hr />
+<h2 id="_4">六、修复优先级建议</h2>
+<table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>问题</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>P0-1</strong> 引用表主键重建</td>
+<td>阻断核心功能，已实测复现，影响所有多版本报告</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>P0-2</strong> 种子脚本正式版产出</td>
+<td>干净库重放必错，影响交付可重复性</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>P1-3</strong> artifact_id 保留</td>
+<td>直接影响「查看相关件」按钮可用性</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>P1-2</strong> 审计落库</td>
+<td>合规与追溯，且日志已明确报错</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>P1-1</strong> 引用可见性过滤</td>
+<td>安全边界，防止绕过材料权限</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>P1-4 / P1-5</strong> HTML 同步与幂等</td>
+<td>交付一致性与可重复执行</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>P1-6 / P1-7 / P1-8</strong> 前端与来源</td>
+<td>体验、证据严谨性与 XSS 防护</td>
+</tr>
+<tr>
+<td>8</td>
+<td>P2 批量整改 + 补测试</td>
+<td>建议与下一次功能迭代合并，先补 <code>tests/test_reports.py</code> 回归用例</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_5">七、审查方法说明</h2>
+<p>四路独立只读审查（数据库、后端、前端、种子与文档）并行执行，主审对以下结论做了交叉验证：</p>
+<ul>
+<li>内存库复现跨版本引用丢失（<code>version_id=99</code> 得到 0 条引用）；</li>
+<li>查询 <code>report_citations</code> 主键确为三列、无 <code>version_id</code>；<code>artifact_id</code> 7/7 为 NULL；</li>
+<li>查询 <code>audit_logs</code> 确认无本次 research/report 审计记录；</li>
+<li>grep 确认正式 HTML 无 <code>[A1]</code> 与「权威来源索引」；</li>
+<li>核对说明书头 v1.39 / 手册 v1.37 / 18.44 缺号；确认 0019/0020 未触及版本化相关表。</li>
+</ul>
+<p>审查全程只读，未修改任何业务代码或数据。</p>
+<hr />
+<h2 id="2026-12-01">八、修复结果（2026-12-01 当晚）</h2>
+<p>按本报告第六节优先级完成修复，详细设计说明书升级 v1.40（新增 18.48）：</p>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>问题</th>
+<th>修复</th>
+<th>验证</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0-1</td>
+<td>跨版本同引用被静默丢弃</td>
+<td>迁移 0021 重建 <code>report_citations</code> 主键含 <code>version_id</code>；<code>replace_citations</code> 改 UPSERT</td>
+<td>内存库复现：修复前 0 条 → 修复后 1 条</td>
+</tr>
+<tr>
+<td>P0-2</td>
+<td>干净库无法产出 v2.0 正式版</td>
+<td>种子脚本清空正式指针并显式 <code>set_official_version</code>；<code>get_official_version</code> 校验 status</td>
+<td>当前库 v2.0 official，指针一致</td>
+</tr>
+<tr>
+<td>P1-1</td>
+<td>受限材料引用泄露</td>
+<td>引用按主题/单份可见性脱敏；匿名不强制可见；admin 保持全可见</td>
+<td>4 项新回归测试之一</td>
+</tr>
+<tr>
+<td>P1-2</td>
+<td>审计全面失效</td>
+<td><code>write_audit</code> 优先挂业务 Session 同事务，无事务时自行 commit</td>
+<td>HTTP refresh 后 <code>audit_logs</code> 落库 1 条</td>
+</tr>
+<tr>
+<td>P1-3</td>
+<td>refresh 清空 artifact_id 与排序</td>
+<td>meta 固化 artifact_id 映射；<code>upsert_version</code> 不再覆盖 sort_order</td>
+<td>HTTP refresh 后 A1/A4 的 artifact_id=7/10，7/7 均非空</td>
+</tr>
+<tr>
+<td>P1-4</td>
+<td>HTML 与 MD 不同步</td>
+<td>从最终 md 重新生成正式报告 HTML</td>
+<td>grep A1/权威来源索引计数 4</td>
+</tr>
+<tr>
+<td>P1-5</td>
+<td>种子脚本非幂等</td>
+<td>按 (version_id,kind,title) 查重走 UPDATE</td>
+<td>代码审查确认</td>
+</tr>
+<tr>
+<td>P1-6</td>
+<td>前端错误态不可逆</td>
+<td>请求开始清空错误、loading 指示、错误页可返回</td>
+<td>npm build 通过</td>
+</tr>
+<tr>
+<td>P1-7</td>
+<td>A4 来源空壳</td>
+<td>重抓正文保存 <code>eca_intro_content.txt</code>，meta quote 改真实原文</td>
+<td>HTTP 详情 quote 已更新</td>
+</tr>
+<tr>
+<td>P1-8</td>
+<td>外链协议白名单缺失</td>
+<td>三处 href 统一 http/https 校验</td>
+<td>npm build 通过</td>
+</tr>
+</tbody>
+</table>
+<p><strong>P2 已修复</strong>：禁用报告 refresh 后保持禁用、<code>upsert_artifact</code> 归属校验、切换正式版清旧 <code>published_at</code>、status 非法值回退与告警、meta 损坏日志、downgrade 守卫、前端 timer 清理。</p>
+<p><strong>回归测试</strong>：<code>tests/test_reports.py</code> 新增 4 项（跨版本引用隔离、正式指针非 archived、refresh 保留 artifact_id、隐藏材料引用脱敏）。全套 pytest <strong>131 passed</strong>；<code>npm run build</code> 通过（主包 177.86 kB）。</p>
+<p><strong>仍待处理（非阻断）</strong>：数据库六处关系无外键、0018 downgrade 丢数据、slug 漂移、引用表 <code>NULL/''</code> 双轨语义、前端可访问性与深链等 P2 项，建议与下一次迭代合并。</p></article>
+</div>
+<footer>研究报告版本化与结构化呈现功能审查报告 · 四路独立审查 + 主审交叉验证 · 审查时点 2026-12-01。</footer>
+</body>
+</html>
