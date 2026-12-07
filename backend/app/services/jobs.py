@@ -63,11 +63,27 @@ def _build_service(session, *, dry_run: bool = False) -> SyncService:
 
 
 class JobManager:
+    # 进程内任务记录上限：只保留最近若干条供前端轮询/回溯，
+    # 避免长时间运行的服务因历史任务（含 params/progress/result）无限增长。
+    MAX_JOBS = 100
+
     def __init__(self) -> None:
         self._jobs: dict[str, JobRecord] = {}
         self._tasks: dict[str, asyncio.Task] = {}
         self._lock = asyncio.Lock()
         self._single_flight = asyncio.Lock()
+
+    def _prune_jobs(self) -> None:
+        """按开始时间保留最近 MAX_JOBS 条，运行中的任务永不清理。"""
+        if len(self._jobs) <= self.MAX_JOBS:
+            return
+        ordered = sorted(
+            self._jobs.values(), key=lambda r: r.started_at, reverse=True
+        )
+        for record in ordered[self.MAX_JOBS:]:
+            if record.status in ("queued", "running"):
+                continue
+            self._jobs.pop(record.run_id, None)
 
     @property
     def busy(self) -> bool:
@@ -105,6 +121,7 @@ class JobManager:
             started_at=datetime.now().isoformat(timespec="seconds"),
         )
         self._jobs[run_id] = record
+        self._prune_jobs()
 
         async def runner() -> None:
             async with self._single_flight:

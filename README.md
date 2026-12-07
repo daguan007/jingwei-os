@@ -42,7 +42,7 @@ system/
 ├── backend/
 │   ├── app/                # FastAPI 应用：api / services / repositories / domain / migrations
 │   ├── scripts/            # 启动、初始化、抽取、抽检、摘要脚本
-│   ├── tests/              # pytest 测试（159 项）
+│   ├── tests/              # pytest 测试（全套，181 项）
 │   ├── requirements/       # core.txt / dev.txt
 │   └── alembic.ini
 ├── data/
@@ -54,7 +54,7 @@ system/
 └── models/                 # 本地模型权重（体积大，不入库）
 ```
 
-归档数据不在本仓库内。默认布局为 `<ARCHIVE_ROOT>/校史档案/<主题>/db/*.sqlite3` 与 `<ARCHIVE_ROOT>/研究报告/`，其中 `<ARCHIVE_ROOT>` 默认为本仓库目录的父目录。服务器布局不同时，用 `.env` 的 `ARCHIVE_MYXB` 指定实际路径。
+归档数据不在本仓库内。默认布局为 `<ARCHIVE_ROOT>/校史档案/<主题>/db/*.sqlite3` 与 `<ARCHIVE_ROOT>/研究报告/`，其中 `<ARCHIVE_ROOT>` 默认为本仓库目录的父目录。服务器布局不同时，用 `.env` 的 `ARCHIVE_ROOT` 指定实际路径（`ARCHIVE_MYXB` 为历史兼容别名，两者同时存在时以 `ARCHIVE_ROOT` 为准）。
 
 ## 快速开始
 
@@ -89,7 +89,7 @@ cd ../backend && .venv/Scripts/python.exe scripts/serve.py
 
 | 变量 | 说明 |
 |---|---|
-| `ARCHIVE_MYXB` | 归档根目录锚点；留空则取 `system/` 的父目录 |
+| `ARCHIVE_ROOT` | 归档根目录锚点；留空则取 `system/` 的父目录（`ARCHIVE_MYXB` 为兼容别名） |
 | `KNOWLEDGE_DB` | 事件库路径，默认 `data/knowledge/events.sqlite3` |
 | `JWT_SECRET` | 令牌密钥，必须显式配置且不少于 32 字符 |
 | `INITIAL_ADMIN_PASSWORD` | 初始管理员密码 |

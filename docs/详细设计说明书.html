@@ -295,6 +295,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);fon
 <li><a href="#1880-v2-v172">18.80 研究报告 v2 发布流程提示（v1.72）</a></li>
 <li><a href="#1881-v173">18.81 导航图标统一与去重（v1.73）</a></li>
 <li><a href="#1882-v174">18.82 默认阅读主题改为护眼（v1.74）</a></li>
+<li><a href="#1883-v175">18.83 代码审查问题修复（v1.75）</a></li>
 </ul>
 </li>
 </ul>
@@ -305,7 +306,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);fon
   <article><h1 id="_1">校史经纬系统详细设计说明书</h1>
 <blockquote>
 <p><strong>系统名称</strong>：校史经纬（Jingwei）—— 校史资料与事件关联知识平台</p>
-<p><strong>版本</strong>：v1.74（默认阅读主题改为护眼）　｜　<strong>编制日期</strong>：2026-11-28，修订 2026-12-05　｜　<strong>状态</strong>：已完成（M0—M6 全部交付，测试通过，服务绑定由 <code>.env</code> 的 <code>APP_HOST</code> 控制）</p>
+<p><strong>版本</strong>：v1.75（代码审查问题修复）　｜　<strong>编制日期</strong>：2026-11-28，修订 2026-12-07　｜　<strong>状态</strong>：已完成（M0—M6 全部交付，测试通过，服务绑定由 <code>.env</code> 的 <code>APP_HOST</code> 控制）</p>
 <p>v1.1 修订依据：<code>system/docs/详细设计说明书审核报告.md</code>，报告中 C1—C10 共 10 项已在本版修正。</p>
 <p>v1.60 修订依据：用户要求补齐站外无本地副本的 26 条引用；新增串行下载、编码规范化、副本登记与引用回填链路，见 18.68。</p>
 <p>v1.61 修订依据：用户要求把 18.68 得出的"统一存放、按报告归属"分析结论写入报告撰写规则；方法论升级 v1.1 并新增 R11，见 18.69。</p>
@@ -3068,7 +3069,19 @@ npm install &amp;&amp; npm run build
 <li>外观页「恢复默认深色」改为「恢复默认护眼」，按钮调用同一个 <code>DEFAULT_THEME_NAME</code>，避免默认口径分叉。</li>
 <li>使用手册同步说明新用户默认护眼；登录 3D 场景已有 eyeCare 配色分支，无需额外修改。</li>
 <li>验证：前端 npm build 通过。</li>
-</ul></article>
+</ul>
+<h3 id="1883-v175">18.83 代码审查问题修复（v1.75）</h3>
+<p>依据 <code>docs/代码审查报告_20261207.md</code>，修复 2 项阻断级与 5 项建议问题：</p>
+<p><strong>阻断级</strong>
+- <code>config.py</code> 的 <code>archive_root</code> 增加 <code>AliasChoices("ARCHIVE_ROOT", "ARCHIVE_MYXB")</code>，历史 <code>.env</code> 的 <code>ARCHIVE_MYXB</code> 终于生效，新名优先；<code>.env.example</code> 与 README 同步改用 <code>ARCHIVE_ROOT</code>。此前按旧文档迁移服务器会静默读取错误目录。
+- 审计写锁降级公共化：<code>audit.py</code> 新增 <code>commit_audit()</code>，仅提交「审计独占事务」并在失败时告警回滚，不改变业务响应码；<code>auth.py</code> 与 <code>deps.py::audit_action</code> 统一调用。<code>compat</code> 的 search/themes/detail 等只读接口在长同步任务期间不再因 <code>database is locked</code> 返回 500。顺带修复 <code>write_audit</code> 回退分支漏写的 <code>await session.rollback()</code>。</p>
+<p><strong>建议项</strong>
+- <code>services/summary.py</code>：generated/by_theme/by_profile 只在写库成功后递增，失败不虚增统计，limit 判断不再被错误推进。
+- <code>middleware.py</code>：CSRF 校验在缺少 <code>Origin</code> 时回退 <code>Referer</code>，跨站写操作仍拒绝；Bearer 客户端不受影响。
+- <code>services/jobs.py</code>：<code>JobManager.MAX_JOBS=100</code>，按 started_at 保留最近记录，运行/排队中的任务永不清理。
+- <code>services/reports.py</code>：新增统一 <code>CATEGORY_SORT_ORDER</code> 映射；refresh 时保留已有报告的手工 <code>sort_order</code>，仅新报告取分类默认值，避免覆盖管理员调整。
+- README：测试数改为「全套，166 项」，不再写死过时数字。</p>
+<p><strong>验证</strong>：新增 6 个测试文件（配置别名 3、统计口径 2、CSRF 4、任务清理 2、审计降级 2、报告排序 2），相关子集全通过；全套 pytest 181 passed、前端 build 通过。</p></article>
 </div>
 <footer>校史经纬系统详细设计说明书 v1.45 · 依据技术选型方案与事件抽取方案 v1.5 编制 · 原始主题库保持只读不变。</footer>
 </body>

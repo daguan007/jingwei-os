@@ -22,6 +22,28 @@ def _now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
+async def commit_audit(session) -> bool:
+    """提交**仅含审计写入**的事务；失败只告警，绝不改变业务响应。
+
+    SQLite 为单写者模型。同步、对账等长任务持锁时，登录与 compat 只读接口
+    写入的审计日志会因 ``database is locked`` 提交失败；审计是旁路信息，
+    丢失一条不应把已通过鉴权的请求变成 500。
+
+    注意：只适用于事务里没有业务写入的场合。业务写入的提交失败必须坚持
+    报错，否则会静默丢失数据（如复核裁决、用户变更）。
+    """
+    try:
+        await session.commit()
+        return True
+    except Exception as exc:  # noqa: BLE001 - 审计失败必须降级而非中断
+        logger.warning("审计提交失败（已忽略）：%s: %s", type(exc).__name__, exc)
+        try:
+            await session.rollback()
+        except Exception:
+            pass
+        return False
+
+
 async def write_audit(
     _session,
     *,
@@ -58,7 +80,7 @@ async def write_audit(
             logger.warning("审计挂接业务会话失败，回退独立会话：%s: %s",
                            type(exc).__name__, exc)
             try:
-                _session.rollback()
+                await _session.rollback()
             except Exception:
                 pass
     # 回退：独立会话（用于无业务 Session 或业务 Session 已失败的场合）

@@ -34,6 +34,17 @@ VISIBILITY_RANK = {"hidden": 0, "authenticated": 1, "public": 2}
 # P2：版本状态取值约定（draft/review/official/archived），非法值回退 draft
 VERSION_STATUSES = {"draft", "review", "official", "archived"}
 
+# 分类与报告的默认排序统一从此映射取，避免 refresh 时两处映射不一致，
+# 也避免把管理员手工调整过的排序覆盖为 100。
+CATEGORY_SORT_ORDER = {
+    "时代背景研究": 10,
+    "建设与管理研究": 20,
+    "组织沿革": 30,
+    "专业建设与人才培养模式演进": 40,
+    "学生技能竞赛与文体活动谱系": 50,
+    "党建引领与校园文化建设": 60,
+}
+
 # 相关件本地副本允许浏览/下载的扩展名白名单：只覆盖展陈材料常见格式，
 # 避免把数据库、脚本、密钥类文件意外暴露为可下载内容。
 ARTIFACT_VIEW_EXTS = frozenset(
@@ -233,19 +244,18 @@ class ResearchReportService:
         for directory in self._research_dirs():
             await repo.upsert_category(
                 slug=directory.name, name=directory.name,
-                description="", sort_order=(
-                    {
-                        "时代背景研究": 10, "建设与管理研究": 20, "组织沿革": 30,
-                        "专业建设与人才培养模式演进": 40, "学生技能竞赛与文体活动谱系": 50,
-                        "党建引领与校园文化建设": 60,
-                    }.get(directory.name, 100)
-                ),
+                description="",
+                sort_order=CATEGORY_SORT_ORDER.get(directory.name, 100),
             )
         existing_rows = await repo.list_reports(enabled_only=False)
         existing = {row["slug"] for row in existing_rows}
         # P2：refresh 不重新启用管理员已禁用的报告
         enabled_by_slug = {
             row["slug"]: bool(row["enabled"]) for row in existing_rows
+        }
+        # 保留管理员手工调整过的排序；仅新报告使用分类默认顺序
+        sort_by_slug = {
+            row["slug"]: row.get("sort_order", 100) for row in existing_rows
         }
         used_slugs: set[str] = set()
 
@@ -274,8 +284,8 @@ class ResearchReportService:
                     if html_path.is_file() else ""
                 )
                 md_value = relativize_archive_path(md_path, self.settings)
-                sort_order = {"时代背景研究": 10, "建设与管理研究": 20}.get(
-                    directory.name, 100
+                sort_order = sort_by_slug.get(
+                    slug, CATEGORY_SORT_ORDER.get(directory.name, 100)
                 )
                 await repo.upsert_report(
                     slug=slug, title=title, summary=summary,

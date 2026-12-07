@@ -9,7 +9,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .audit import write_audit
+from .audit import commit_audit, write_audit
 from .database import get_knowledge_session
 from .models import RevokedToken, User
 from .security import ACCESS_COOKIE, decode_access_token
@@ -138,7 +138,9 @@ def audit_action(action: str, target: str = ""):
         await write_audit(
             session, user_id=user.user_id, action=action, target=target
         )
-        await session.commit()
+        # 该依赖只写审计，不含业务数据；锁竞争时降级告警，
+        # 避免 /api/search 等只读接口在长任务期间返回 500。
+        await commit_audit(session)
         return user
 
     return dependency

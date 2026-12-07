@@ -1,14 +1,12 @@
 """登录 / 登出 / 会话恢复端点。"""
 from __future__ import annotations
 
-import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...audit import write_audit
+from ...audit import commit_audit, write_audit
 from ...database import get_knowledge_session
 from ...deps import CurrentUser, get_optional_user, require_viewer
 from ...models import RevokedToken, User
@@ -17,24 +15,6 @@ from ...schemas import APIResponse, LoginRequest, TokenData
 from ...security import ACCESS_COOKIE, create_access_token, verify_password
 
 router = APIRouter()
-logger = logging.getLogger(__name__)
-
-
-async def _commit_audit(session: AsyncSession) -> None:
-    """提交审计事务；失败只告警，绝不把已成功的登录变成 500。
-
-    审计表与业务表共用 SQLite 库。批量任务持写锁时（历史上每 10 条摘要才
-    提交一次），登录写审计会抛 ``database is locked``，用户侧表现为「密码
-    正确却登不进去」。审计是旁路信息，丢失一条不应阻断认证。
-    """
-    try:
-        await session.commit()
-    except Exception as exc:  # noqa: BLE001 - 审计失败必须降级而非中断
-        logger.warning("登录审计提交失败（已忽略）：%s: %s", type(exc).__name__, exc)
-        try:
-            await session.rollback()
-        except Exception:
-            pass
 
 
 @router.post("/auth/login", response_model=APIResponse[TokenData])
@@ -60,7 +40,7 @@ async def login(
                 "ip": request.client.host if request.client else "",
             },
         )
-        await _commit_audit(session)
+        await commit_audit(session)
         raise HTTPException(status_code=401, detail="用户名或密码错误")
 
     token, jti, expires_in = create_access_token(
@@ -71,7 +51,7 @@ async def login(
         session, user_id=user.user_id, action="login", target="auth",
         detail={"username": user.username, "jti": jti},
     )
-    await _commit_audit(session)
+    await commit_audit(session)
     # HttpOnly：JS 无法读取；SameSite=Lax 提供基础 CSRF 防护
     response.set_cookie(
         ACCESS_COOKIE, token, max_age=expires_in, httponly=True,

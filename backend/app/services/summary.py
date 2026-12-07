@@ -222,10 +222,7 @@ class SummaryGenerationService:
                         break
                     continue
 
-                counts["generated"] += 1
-                bump("by_theme", theme.slug)
-                bump("by_profile", profile_id)
-                report(event_id, title, f"已生成：{title[:40]}")
+                report(event_id, title, f"生成完成，准备写库：{title[:40]}")
                 if not dry_run:
                     version_id = uuid.uuid4().hex
                     try:
@@ -254,9 +251,10 @@ class SummaryGenerationService:
                         # 抛 database is locked。逐条提交把持锁降到毫秒级。
                         await self.knowledge.session.commit()
                     except Exception as exc:
-                        # 单条写库失败不能终止整批：回滚后继续下一条
+                        # 单条写库失败不能终止整批：回滚后继续下一条。
+                        # 计数只在写库成功后递增，避免 by_theme/by_profile 之和
+                        # 与 generated 口径不一致。
                         await self.knowledge.session.rollback()
-                        counts["generated"] -= 1
                         counts["failed"] += 1
                         report(event_id, title, f"写库失败：{str(exc)[:80]}")
                         if len(counts["errors"]) < 10:
@@ -264,6 +262,11 @@ class SummaryGenerationService:
                         if counts["failed"] >= 5:
                             break
                         continue
+                # 写库成功（或 dry-run）后才计数，保证各分项与 generated 严格一致
+                counts["generated"] += 1
+                bump("by_theme", theme.slug)
+                bump("by_profile", profile_id)
+                report(event_id, title, f"已生成：{title[:40]}")
             if (
                 (limit > 0 and counts["generated"] >= limit)
                 or counts["failed"] >= 5

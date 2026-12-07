@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # system/ 根目录：本文件位于 system/backend/app/config.py
@@ -28,7 +28,12 @@ class Settings(BaseSettings):
     # 路径
     # 锚点默认值由自身位置推导（system/ 的父目录），随项目整体搬迁自动跟随；
     # 服务器布局不同时用 .env 的 ARCHIVE_ROOT 覆盖即可，无需改代码或数据库。
-    archive_root: Path = Field(default=SYSTEM_ROOT.parent)
+    # 历史 .env 使用 ARCHIVE_MYXB，代码字段为 archive_root（对应 ARCHIVE_ROOT）。
+    # 两个名字都接受，避免迁移服务器时按旧文档配置却静默失效。
+    archive_root: Path = Field(
+        default=SYSTEM_ROOT.parent,
+        validation_alias=AliasChoices("ARCHIVE_ROOT", "ARCHIVE_MYXB"),
+    )
     knowledge_db: str = Field(default="data/knowledge/events.sqlite3")
 
     # 认证

@@ -49,14 +49,17 @@ class FeatureGateMiddleware:
             and ACCESS_COOKIE in request_obj.cookies
             and "authorization" not in request_obj.headers
         ):
+            from urllib.parse import urlparse
+
             origin = request_obj.headers.get("origin")
             host = request_obj.headers.get("host")
-            if origin and host:
-                from urllib.parse import urlparse
-                if urlparse(origin).netloc != host:
-                    response = JSONResponse({"error": "CSRF 校验失败"}, status_code=403)
-                    await response(scope, receive, send)
-                    return
+            # 浏览器同源写操作通常带 Origin；缺少时回退到 Referer，
+            # 避免部分客户端省略 Origin 导致 CSRF 校验被整体跳过。
+            source = origin or request_obj.headers.get("referer") or ""
+            if source and host and urlparse(source).netloc != host:
+                response = JSONResponse({"error": "CSRF 校验失败"}, status_code=403)
+                await response(scope, receive, send)
+                return
 
         module_key = self.service.resolve(path)
         flag = self.service.get(module_key) if module_key else None
