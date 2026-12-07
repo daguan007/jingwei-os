@@ -85,11 +85,15 @@ async def logout(
                 revoked_at=datetime.now().isoformat(timespec="seconds"),
             )
         )
+    # 撤销令牌是业务写入，必须严格提交——失败不能静默返回成功，
+    # 否则用户以为已登出而令牌仍然有效。
+    await session.commit()
+    # 审计放在业务提交之后：此时会话已不在事务中，write_audit 会独立提交
+    # 并在锁竞争时降级告警，不再把登出变成 500。
     await write_audit(
         session, user_id=user.user_id, action="logout", target="auth",
         detail={"jti": user.jti or ""},
     )
-    await session.commit()
     response.delete_cookie(ACCESS_COOKIE, path="/")
     return {"code": 0, "message": "ok", "data": {}}
 

@@ -42,7 +42,7 @@ system/
 ├── backend/
 │   ├── app/                # FastAPI 应用：api / services / repositories / domain / migrations
 │   ├── scripts/            # 启动、初始化、抽取、抽检、摘要脚本
-│   ├── tests/              # pytest 测试（全套，181 项）
+│   ├── tests/              # pytest 测试（全套，184 项）
 │   ├── requirements/       # core.txt / dev.txt
 │   └── alembic.ini
 ├── data/

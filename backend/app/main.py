@@ -34,13 +34,43 @@ async def _scheduled_sync() -> None:
     job_manager.submit_sync(themes=None, dry_run=False)
 
 
+async def _has_active_admin() -> bool:
+    """事件库中是否已有可用管理员。库未初始化或不可读时返回 False。"""
+    from sqlalchemy import text
+
+    from .database import get_knowledge_sessionmaker
+
+    try:
+        async with get_knowledge_sessionmaker()() as session:
+            row = (
+                await session.execute(
+                    text("SELECT 1 FROM users WHERE role='admin' AND disabled=0 LIMIT 1")
+                )
+            ).first()
+            return row is not None
+    except Exception:
+        # 表不存在（全新库）或库暂不可读：保守地视为无管理员
+        return False
+
+
+async def _validate_startup_security(settings) -> None:
+    """启动时校验安全配置。
+
+    INITIAL_ADMIN_PASSWORD 仅用于首次建库；已初始化并存在管理员的实例
+    运维可从 .env 移除该变量，不应因此拒绝启动。
+    """
+    if not settings.jwt_secret or len(settings.jwt_secret) < 32:
+        raise RuntimeError("JWT_SECRET 必须显式配置且长度不少于 32 个字符")
+    if not settings.initial_admin_password and not await _has_active_admin():
+        raise RuntimeError(
+            "INITIAL_ADMIN_PASSWORD 未配置，且事件库中无可用管理员"
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    if not settings.jwt_secret or len(settings.jwt_secret) < 32:
-        raise RuntimeError("JWT_SECRET 必须显式配置且长度不少于 32 个字符")
-    if not settings.initial_admin_password:
-        raise RuntimeError("INITIAL_ADMIN_PASSWORD 未配置")
+    await _validate_startup_security(settings)
 
     # 控制面自举：补齐默认模块配置 + 按保留天数清理历史访问日志
     control = FeatureService.instance()

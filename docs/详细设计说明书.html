@@ -296,6 +296,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);fon
 <li><a href="#1881-v173">18.81 导航图标统一与去重（v1.73）</a></li>
 <li><a href="#1882-v174">18.82 默认阅读主题改为护眼（v1.74）</a></li>
 <li><a href="#1883-v175">18.83 代码审查问题修复（v1.75）</a></li>
+<li><a href="#1884-v176">18.84 审查细节项收尾（v1.76）</a></li>
 </ul>
 </li>
 </ul>
@@ -306,7 +307,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 28px 50px;color:var(--faint);fon
   <article><h1 id="_1">校史经纬系统详细设计说明书</h1>
 <blockquote>
 <p><strong>系统名称</strong>：校史经纬（Jingwei）—— 校史资料与事件关联知识平台</p>
-<p><strong>版本</strong>：v1.75（代码审查问题修复）　｜　<strong>编制日期</strong>：2026-11-28，修订 2026-12-07　｜　<strong>状态</strong>：已完成（M0—M6 全部交付，测试通过，服务绑定由 <code>.env</code> 的 <code>APP_HOST</code> 控制）</p>
+<p><strong>版本</strong>：v1.76（审查细节项收尾）　｜　<strong>编制日期</strong>：2026-11-28，修订 2026-12-07　｜　<strong>状态</strong>：已完成（M0—M6 全部交付，测试通过，服务绑定由 <code>.env</code> 的 <code>APP_HOST</code> 控制）</p>
 <p>v1.1 修订依据：<code>system/docs/详细设计说明书审核报告.md</code>，报告中 C1—C10 共 10 项已在本版修正。</p>
 <p>v1.60 修订依据：用户要求补齐站外无本地副本的 26 条引用；新增串行下载、编码规范化、副本登记与引用回填链路，见 18.68。</p>
 <p>v1.61 修订依据：用户要求把 18.68 得出的"统一存放、按报告归属"分析结论写入报告撰写规则；方法论升级 v1.1 并新增 R11，见 18.69。</p>
@@ -3081,7 +3082,16 @@ npm install &amp;&amp; npm run build
 - <code>services/jobs.py</code>：<code>JobManager.MAX_JOBS=100</code>，按 started_at 保留最近记录，运行/排队中的任务永不清理。
 - <code>services/reports.py</code>：新增统一 <code>CATEGORY_SORT_ORDER</code> 映射；refresh 时保留已有报告的手工 <code>sort_order</code>，仅新报告取分类默认值，避免覆盖管理员调整。
 - README：测试数改为「全套，166 项」，不再写死过时数字。</p>
-<p><strong>验证</strong>：新增 6 个测试文件（配置别名 3、统计口径 2、CSRF 4、任务清理 2、审计降级 2、报告排序 2），相关子集全通过；全套 pytest 181 passed、前端 build 通过。</p></article>
+<p><strong>验证</strong>：新增 6 个测试文件（配置别名 3、统计口径 2、CSRF 4、任务清理 2、审计降级 2、报告排序 2），相关子集全通过；全套 pytest 181 passed、前端 build 通过。</p>
+<h3 id="1884-v176">18.84 审查细节项收尾（v1.76）</h3>
+<p>继续处理 <code>docs/代码审查报告_20261207.md</code> 的 4 项细节：</p>
+<ul>
+<li><code>backend/pytest.ini</code> 新增 <code>asyncio_default_fixture_loop_scope = function</code>，消除 pytest-asyncio 弃用警告，锁定未来版本行为。</li>
+<li><code>.env.example</code> 删除重复的 <code>APP_HOST</code>，端口配置段落保留监听地址说明并提示局域网部署需配合 IP 白名单；配置模板无重复键。</li>
+<li><code>main.py</code> 启动校验重构为 <code>_validate_startup_security()</code>：<code>INITIAL_ADMIN_PASSWORD</code> 仅在事件库无可用管理员时强制要求，已初始化实例运维可从 <code>.env</code> 移除该变量而不拒绝启动；<code>JWT_SECRET</code> 仍始终强制。</li>
+<li><code>auth.py</code> 登出改为先严格提交令牌撤销（业务写失败不静默），再写审计由 <code>write_audit</code> 独立降级提交，避免锁竞争导致登出 500。</li>
+</ul>
+<p>新增 <code>tests/test_startup_security.py</code> 3 项测试；验证：<code>pytest</code> 全套 184 passed、npm build 通过、服务重启 health/login 正常。</p></article>
 </div>
 <footer>校史经纬系统详细设计说明书 v1.45 · 依据技术选型方案与事件抽取方案 v1.5 编制 · 原始主题库保持只读不变。</footer>
 </body>
